@@ -327,7 +327,11 @@ class DeletionLogViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = DeletionLogSerializer
     ordering_fields = '__all__'
     ordering = ['id']
-    filterset_fields = ('model_type',)
+    filterset_fields = (
+        'model_type',
+        'uuid',
+        'replaced_by',
+    )
 
 
 class ExerciseCategoryViewSet(viewsets.ReadOnlyModelViewSet):
@@ -425,8 +429,16 @@ class ExerciseVideoViewSet(ModelViewSet):
     parser_classes = (MultiPartParser,)
     ordering_fields = '__all__'
     filterset_fields = (
+        'uuid',
         'is_main',
         'exercise',
+        'exercise__uuid',
+        'size',
+        'duration',
+        'width',
+        'height',
+        'codec',
+        'codec_long',
         'license',
         'license_author',
     )
