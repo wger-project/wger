@@ -21,6 +21,10 @@ from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import CommandError
 
+# Count ingredient usage and record when statistics are refreshed.
+from django.db.models import Count
+from django.utils import timezone
+
 # Third Party
 import requests
 from celery import group
@@ -30,6 +34,16 @@ from celery.schedules import crontab
 from wger.celery_configuration import app
 from wger.core.api.min_server_version import check_min_server_version
 from wger.nutrition.api.endpoints import INGREDIENTS_ENDPOINT
+
+# Models used to calculate and store ingredient ranking statistics.
+from wger.nutrition.models import (
+    Image,
+    Ingredient,
+    IngredientStats,
+    IngredientWeightUnit,
+    LogItem,
+    MealItem,
+)
 from wger.nutrition.sync import (
     download_ingredient_dump,
     download_ingredient_images,
@@ -208,6 +222,102 @@ def sync_off_daily_delta():
     call_command('import-off-products', '--delta-updates')
 
 
+@app.task
+def update_ingredient_stats_task(batch_size: int = 500):
+    """Refresh global ingredient statistics and ranking scores in batches."""
+    if batch_size < 1:
+        raise ValueError('batch_size must be greater than zero')
+
+    last_id = 0
+    processed = 0
+
+    while True:
+        # Read a limited batch instead of loading the whole ingredient database.
+        ingredient_ids = list(
+            Ingredient.objects.filter(pk__gt=last_id)
+            .order_by('pk')
+            .values_list('pk', flat=True)[:batch_size]
+        )
+        if not ingredient_ids:
+            break
+
+        # Count each user once, even if they logged the ingredient repeatedly.
+        user_counts = dict(
+            LogItem.objects.filter(ingredient_id__in=ingredient_ids)
+            .order_by()
+            .values('ingredient_id')
+            .annotate(total=Count('plan__user_id', distinct=True))
+            .values_list('ingredient_id', 'total')
+        )
+
+        # Count meal-plan items separately to avoid multiplying joined rows.
+        meal_item_counts = dict(
+            MealItem.objects.filter(ingredient_id__in=ingredient_ids)
+            .order_by()
+            .values('ingredient_id')
+            .annotate(total=Count('pk'))
+            .values_list('ingredient_id', 'total')
+        )
+
+        # Collect ingredients with an image or an additional weight unit.
+        ingredients_with_images = set(
+            Image.objects.filter(ingredient_id__in=ingredient_ids)
+            .exclude(image='')
+            .values_list('ingredient_id', flat=True)
+        )
+        ingredients_with_units = set(
+            IngredientWeightUnit.objects.filter(ingredient_id__in=ingredient_ids).values_list(
+                'ingredient_id', flat=True
+            )
+        )
+
+        updated_at = timezone.now()
+        stats = []
+
+        for ingredient_id in ingredient_ids:
+            user_count = user_counts.get(ingredient_id, 0)
+            meal_item_count = meal_item_counts.get(ingredient_id, 0)
+            has_image = ingredient_id in ingredients_with_images
+            has_units = ingredient_id in ingredients_with_units
+
+            # Proposed weights favour usage, with smaller metadata bonuses.
+            score = 2.0 * user_count + meal_item_count + 0.5 * has_image + 0.5 * has_units
+
+            stats.append(
+                IngredientStats(
+                    ingredient_id=ingredient_id,
+                    user_count=user_count,
+                    meal_item_count=meal_item_count,
+                    has_image=has_image,
+                    has_units=has_units,
+                    score=score,
+                    last_update=updated_at,
+                )
+            )
+
+        # Insert missing rows or replace old values, making reruns safe.
+        IngredientStats.objects.bulk_create(
+            stats,
+            batch_size=batch_size,
+            update_conflicts=True,
+            unique_fields=['ingredient'],
+            update_fields=[
+                'user_count',
+                'meal_item_count',
+                'has_image',
+                'has_units',
+                'score',
+                'last_update',
+            ],
+        )
+
+        processed += len(ingredient_ids)
+        last_id = ingredient_ids[-1]
+
+    logger.info('Updated statistics for %s ingredients', processed)
+    return processed
+
+
 @app.on_after_finalize.connect
 def setup_periodic_tasks(sender, **kwargs):
 
@@ -244,4 +354,11 @@ def setup_periodic_tasks(sender, **kwargs):
             ),
             sync_off_daily_delta.s(),
             name='Sync OFF daily delta updates',
+        )
+    # Refresh ingredient ranking statistics daily when enabled.
+    if settings.WGER_SETTINGS['UPDATE_INGREDIENT_STATS_CELERY']:
+        sender.add_periodic_task(
+            crontab(hour=3, minute=0),
+            update_ingredient_stats_task.s(),
+            name='Update ingredient statistics',
         )
