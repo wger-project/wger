@@ -1,6 +1,9 @@
 # Standard Library
 from unittest.mock import MagicMock
 
+# Django
+from django.conf import settings
+
 # wger
 from wger.core.tests.base_testcase import WgerTestCase
 from wger.nutrition.models import (
@@ -134,32 +137,38 @@ class IngredientStatsTaskTestCase(WgerTestCase):
         sender = MagicMock()
         with self.settings(
             WGER_SETTINGS={
-                'SYNC_INGREDIENTS_CELERY': False,
-                'EXPORT_INGREDIENTS_BULK_CELERY': False,
-                'SYNC_OFF_DAILY_DELTA_CELERY': False,
+                **settings.WGER_SETTINGS,
                 'UPDATE_INGREDIENT_STATS_CELERY': True,
             }
         ):
             setup_periodic_tasks(sender)
 
-        sender.add_periodic_task.assert_called_once()
-        call = sender.add_periodic_task.call_args
-        self.assertEqual(call.kwargs['name'], 'Update ingredient statistics')
+        # Other background jobs may also be enabled.
+        stats_calls = [
+            call
+            for call in sender.add_periodic_task.call_args_list
+            if call.kwargs.get('name') == 'Update ingredient statistics'
+        ]
+        self.assertEqual(len(stats_calls), 1)
+        call = stats_calls[0]
         self.assertEqual(call.args[0].hour, {3})
         self.assertEqual(call.args[0].minute, {0})
         self.assertEqual(call.args[1].task, update_ingredient_stats_task.name)
 
     def test_daily_schedule_disabled(self):
-        """Disabling background jobs leaves the schedule unchanged."""
+        """Disabling statistics updates does not schedule the statistics task."""
         sender = MagicMock()
         with self.settings(
             WGER_SETTINGS={
-                'SYNC_INGREDIENTS_CELERY': False,
-                'EXPORT_INGREDIENTS_BULK_CELERY': False,
-                'SYNC_OFF_DAILY_DELTA_CELERY': False,
+                **settings.WGER_SETTINGS,
                 'UPDATE_INGREDIENT_STATS_CELERY': False,
             }
         ):
             setup_periodic_tasks(sender)
 
-        sender.add_periodic_task.assert_not_called()
+        stats_calls = [
+            call
+            for call in sender.add_periodic_task.call_args_list
+            if call.kwargs.get('name') == 'Update ingredient statistics'
+        ]
+        self.assertEqual(stats_calls, [])

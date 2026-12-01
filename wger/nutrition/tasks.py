@@ -20,8 +20,6 @@ from random import randint
 from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import CommandError
-
-# Count ingredient usage and record when statistics are refreshed.
 from django.db.models import Count
 from django.utils import timezone
 
@@ -34,8 +32,6 @@ from celery.schedules import crontab
 from wger.celery_configuration import app
 from wger.core.api.min_server_version import check_min_server_version
 from wger.nutrition.api.endpoints import INGREDIENTS_ENDPOINT
-
-# Models used to calculate and store ingredient ranking statistics.
 from wger.nutrition.models import (
     Image,
     Ingredient,
@@ -232,7 +228,6 @@ def update_ingredient_stats_task(batch_size: int = 500):
     processed = 0
 
     while True:
-        # Read a limited batch instead of loading the whole ingredient database.
         ingredient_ids = list(
             Ingredient.objects.filter(pk__gt=last_id)
             .order_by('pk')
@@ -259,7 +254,6 @@ def update_ingredient_stats_task(batch_size: int = 500):
             .values_list('ingredient_id', 'total')
         )
 
-        # Collect ingredients with an image or an additional weight unit.
         ingredients_with_images = set(
             Image.objects.filter(ingredient_id__in=ingredient_ids)
             .exclude(image='')
