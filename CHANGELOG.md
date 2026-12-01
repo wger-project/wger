@@ -76,6 +76,9 @@ Progression requirements can now reference the top of the prescribed range via t
   before giving up.
 * `AWS_DEFAULT_ACL` (default empty): ACL for files uploaded to S3, e.g.
   `public-read` for buckets whose files aren't public by default.
+* `UPDATE_INGREDIENT_STATS_CELERY` (default `False`): enables daily
+  computation of ingredient usage statistics and ranking scores.
+  Requires a Celery worker and Celery Beat.
 
 ## Breaking API changes
 *(only relevant if you have your own scripts or interact with the REST API)*
