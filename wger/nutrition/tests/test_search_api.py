@@ -346,6 +346,24 @@ class GlobalScoreSearchTestMixin:
 
         self.assertEqual(self.score_search_ids(), [name_a.pk, name_b.pk])
 
+    def test_score_search_follows_updated_stats(self):
+        """When diary usage changes, the next task run changes the order"""
+        self.prepare_score_search()
+        first, second, newly_used, previously_used = self.score_ingredients
+        plan = NutritionPlan.objects.filter(user__username='test').first()
+        log = LogItem.objects.create(plan=plan, ingredient=previously_used, amount=100)
+        update_ingredient_stats_task()
+        self.assertEqual(self.score_search_ids()[0], previously_used.pk)
+
+        log.delete()
+        LogItem.objects.create(plan=plan, ingredient=newly_used, amount=100)
+        update_ingredient_stats_task()
+
+        self.assertEqual(
+            self.score_search_ids(),
+            [newly_used.pk, first.pk, second.pk, previously_used.pk],
+        )
+
     def test_score_search_ranks_in_one_query(self):
         """The score is joined in the search query, not fetched per ingredient"""
         self.prepare_score_search()
