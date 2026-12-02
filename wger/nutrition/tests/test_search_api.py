@@ -36,9 +36,11 @@ from wger.nutrition.api.filtersets import (
 from wger.nutrition.api.views import IngredientViewSet
 from wger.nutrition.models import (
     Ingredient,
+    IngredientStats,
     LogItem,
     NutritionPlan,
 )
+from wger.nutrition.tasks import update_ingredient_stats_task
 
 
 class PersonalIngredientSearchTestMixin:
@@ -219,7 +221,134 @@ class PersonalIngredientSearchTestMixin:
         self.assertEqual(set(ids[:2]), self.own_history)
 
 
-class SearchIngredientApiTestCase(PersonalIngredientSearchTestMixin, BaseTestCase, ApiBaseTestCase):
+class GlobalScoreSearchTestMixin:
+    """Search ranks equally relevant matches by the precomputed IngredientStats score"""
+
+    def prepare_score_search(self) -> None:
+        template = Ingredient.objects.get(name='Test ingredient 1')
+        # Identical names: every relevance signal ties, only the score differs
+        self.score_ingredients = [
+            Ingredient.objects.create(
+                name='Score search milk',
+                language=template.language,
+                energy=100,
+                protein=10,
+                carbohydrates=10,
+                fat=10,
+            )
+            for _ in range(4)
+        ]
+
+    def set_scores(self, scores: dict) -> None:
+        for ingredient, score in scores.items():
+            IngredientStats.objects.update_or_create(
+                ingredient=ingredient,
+                defaults={'score': score},
+            )
+
+    def score_search_ids(self, **params) -> list:
+        ids = None
+        for endpoint in ('api-ingredient-list', 'api-ingredientinfo-list'):
+            response = self.client.get(
+                reverse(endpoint),
+                {'name__search': 'score search milk', 'language__code': 'en', **params},
+            )
+            self.assertEqual(response.status_code, status.HTTP_200_OK)
+            endpoint_ids = [result['id'] for result in response.data['results']]
+            if ids is not None:
+                self.assertEqual(endpoint_ids, ids)
+            ids = endpoint_ids
+        return ids
+
+    def test_score_search_without_stats_keeps_id_order(self):
+        """Before the stats task has run, the order is the same as before"""
+        self.prepare_score_search()
+
+        self.assertEqual(
+            self.score_search_ids(),
+            [ingredient.pk for ingredient in self.score_ingredients],
+        )
+
+    def test_score_search_ranks_higher_scores_first(self):
+        """Among equally relevant matches, a higher usage score ranks first"""
+        self.prepare_score_search()
+        first, second, third, fourth = self.score_ingredients
+        self.set_scores({second: 1.0, third: 12.5, fourth: 4.0})
+
+        self.assertEqual(
+            self.score_search_ids(),
+            [third.pk, fourth.pk, second.pk, first.pk],
+        )
+
+    def test_score_search_uses_stats_task_output(self):
+        """End to end: diary usage counted by the Celery task changes the order"""
+        self.prepare_score_search()
+        popular = self.score_ingredients[-1]
+        for username in ('test', 'admin'):
+            plan = NutritionPlan.objects.filter(user__username=username).first()
+            LogItem.objects.create(plan=plan, ingredient=popular, amount=100)
+
+        update_ingredient_stats_task()
+
+        self.assertEqual(self.score_search_ids()[0], popular.pk)
+
+    def test_score_search_personal_history_ranks_before_global_score(self):
+        """The user's own diary still wins over global popularity"""
+        self.prepare_score_search()
+        own, popular = self.score_ingredients[0], self.score_ingredients[1]
+        self.set_scores({popular: 50.0})
+        plan = NutritionPlan.objects.filter(user__username='test').first()
+        LogItem.objects.create(plan=plan, ingredient=own, amount=100)
+        self.authenticate('test')
+
+        self.assertEqual(self.score_search_ids()[:2], [popular.pk, own.pk])
+        self.assertEqual(
+            self.score_search_ids(prioritize_history='true')[:2],
+            [own.pk, popular.pk],
+        )
+
+    def test_score_search_respects_explicit_ordering(self):
+        """An explicit ordering parameter takes precedence over the score"""
+        self.prepare_score_search()
+        self.set_scores({self.score_ingredients[0]: 99.0})
+
+        self.assertEqual(
+            self.score_search_ids(ordering='-id'),
+            sorted((ingredient.pk for ingredient in self.score_ingredients), reverse=True),
+        )
+
+    def test_score_search_paginates_without_duplicates(self):
+        """Equal scores fall back to a unique tiebreaker, so pages don't overlap"""
+        self.prepare_score_search()
+        self.set_scores({ingredient: 3.0 for ingredient in self.score_ingredients})
+        expected = self.score_search_ids()
+
+        first = self.score_search_ids(limit=2)
+        second = self.score_search_ids(limit=2, offset=2)
+
+        self.assertEqual(first + second, expected)
+
+    def test_score_search_ranks_in_one_query(self):
+        """The score is joined in the search query, not fetched per ingredient"""
+        self.prepare_score_search()
+        self.set_scores({self.score_ingredients[2]: 5.0})
+        filterset = IngredientFilterSet(
+            {'name__search': 'score search milk'},
+            queryset=Ingredient.objects.all(),
+        )
+
+        with self.assertNumQueries(1):
+            ids = list(filterset.qs.values_list('pk', flat=True))
+
+        self.assertEqual(ids[0], self.score_ingredients[2].pk)
+
+
+class SearchIngredientApiTestCase(
+    PersonalIngredientSearchTestMixin,
+    GlobalScoreSearchTestMixin,
+    BaseTestCase,
+    ApiBaseTestCase,
+):
     url = '/api/v2/ingredient/'
 
     def test_search_ordering_ends_in_a_unique_tiebreaker(self):
@@ -602,3 +731,59 @@ class IngredientSearchRankingApiTestCase(BaseTestCase, ApiBaseTestCase):
         names = self.search_names('buttr')
 
         self.assert_ranked_before(names, 'Butter', 'Apple Buttrr Spread')
+
+    def set_score(self, name, score):
+        for ingredient in Ingredient.objects.filter(name=name):
+            IngredientStats.objects.update_or_create(
+                ingredient=ingredient,
+                defaults={'score': score},
+            )
+
+    def test_global_score_does_not_outrank_exact_names(self):
+        """A popular prefix match still ranks after the exact name"""
+        self.set_score('Chicken, Boiled Without Salt', 100.0)
+
+        self.assertEqual(self.search_names('chicken')[:1], ['Chicken'])
+
+    def test_global_score_orders_matches_in_the_same_bucket(self):
+        """Two prefix matches are ordered by score before similarity"""
+        for name in ('Oat Bran', 'Oat Drink'):
+            Ingredient.objects.create(
+                name=name,
+                source_name='Test',
+                language_id=2,
+                energy=100,
+                protein=10,
+                carbohydrates=10,
+                fat=10,
+            )
+        self.assert_ranked_before(self.search_names('oat'), 'Oat Bran', 'Oat Drink')
+
+        self.set_score('Oat Drink', 10.0)
+
+        self.assert_ranked_before(self.search_names('oat'), 'Oat Drink', 'Oat Bran')
+
+    def test_global_score_does_not_reorder_fuzzy_matches(self):
+        """For typos, similarity decides: a popular weak match can't jump ahead"""
+        self.set_score('Chickpea Salad', 100.0)
+
+        self.assertEqual(self.search_names('chiken')[:1], ['Chicken'])
+
+    def test_global_score_orders_short_exact_searches(self):
+        """One- and two-character exact searches also prefer the popular entry"""
+        popular = Ingredient.objects.create(
+            name='餅',
+            source_name='Test',
+            language_id=2,
+            energy=100,
+            protein=10,
+            carbohydrates=10,
+            fat=10,
+        )
+        IngredientStats.objects.create(ingredient=popular, score=5.0)
+
+        response = self.client.get(self.url, {'name__search': '餅', 'language__code': 'en'})
+        ids = [result['id'] for result in response.data['results']]
+
+        self.assertEqual(len(ids), 2)
+        self.assertEqual(ids[0], popular.pk)
