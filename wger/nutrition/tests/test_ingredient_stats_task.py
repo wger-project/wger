@@ -172,3 +172,27 @@ class IngredientStatsTaskTestCase(WgerTestCase):
             if call.kwargs.get('name') == 'Update ingredient statistics'
         ]
         self.assertEqual(stats_calls, [])
+
+    def test_invalid_batch_size(self):
+        """A batch size below one is rejected and no stats are written."""
+        for batch_size in (0, -1):
+            with self.assertRaises(ValueError):
+                update_ingredient_stats_task(batch_size=batch_size)
+
+        self.assertFalse(IngredientStats.objects.exists())
+
+    def test_image_without_file_gets_no_bonus(self):
+        """An image row with an empty path does not count as an image."""
+        Image.objects.create(
+            ingredient=self.ingredient,
+            image='',
+            size=0,
+            width=0,
+            height=0,
+        )
+
+        update_ingredient_stats_task()
+        stats = IngredientStats.objects.get(ingredient=self.ingredient)
+
+        self.assertFalse(stats.has_image)
+        self.assertEqual(stats.score, 0.0)
