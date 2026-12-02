@@ -196,3 +196,18 @@ class IngredientStatsTaskTestCase(WgerTestCase):
 
         self.assertFalse(stats.has_image)
         self.assertEqual(stats.score, 0.0)
+
+    def test_same_user_in_two_plans_counts_once(self):
+        """Logs from two plans of the same user count as one user."""
+        second_plan = NutritionPlan.objects.create(
+            user=self.plan.user,
+            description='Second plan',
+        )
+        for plan in (self.plan, second_plan):
+            LogItem.objects.create(plan=plan, ingredient=self.ingredient, amount=100)
+
+        update_ingredient_stats_task()
+        stats = IngredientStats.objects.get(ingredient=self.ingredient)
+
+        self.assertEqual(stats.user_count, 1)
+        self.assertEqual(stats.score, 2.0)
