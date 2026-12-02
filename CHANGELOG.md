@@ -12,6 +12,9 @@ Progression requirements can now reference the top of the prescribed range via t
 * Ingredient searches can opt in to prioritizing ingredients previously logged
   by the authenticated user with `prioritize_history=true`. Default and anonymous
   searches retain their existing ordering.
+* Ingredient search results that match equally well are ordered by a global
+  usage score, so commonly used ingredients come first. The score comes from
+  `IngredientStats` and has no effect until the stats task has run.
 * `/api/v2/measurement/` accepts a `metric_type` instead of a `category` id when
   writing, and can be filtered by `metric_type` and `external_id`. Integrations
   such as scale apps no longer have to look up their category first or keep
