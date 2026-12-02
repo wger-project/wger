@@ -172,3 +172,42 @@ class IngredientStatsTaskTestCase(WgerTestCase):
             if call.kwargs.get('name') == 'Update ingredient statistics'
         ]
         self.assertEqual(stats_calls, [])
+
+    def test_invalid_batch_size(self):
+        """A batch size below one is rejected and no stats are written."""
+        for batch_size in (0, -1):
+            with self.assertRaises(ValueError):
+                update_ingredient_stats_task(batch_size=batch_size)
+
+        self.assertFalse(IngredientStats.objects.exists())
+
+    def test_image_without_file_gets_no_bonus(self):
+        """An image row with an empty path does not count as an image."""
+        Image.objects.create(
+            ingredient=self.ingredient,
+            image='',
+            size=0,
+            width=0,
+            height=0,
+        )
+
+        update_ingredient_stats_task()
+        stats = IngredientStats.objects.get(ingredient=self.ingredient)
+
+        self.assertFalse(stats.has_image)
+        self.assertEqual(stats.score, 0.0)
+
+    def test_same_user_in_two_plans_counts_once(self):
+        """Logs from two plans of the same user count as one user."""
+        second_plan = NutritionPlan.objects.create(
+            user=self.plan.user,
+            description='Second plan',
+        )
+        for plan in (self.plan, second_plan):
+            LogItem.objects.create(plan=plan, ingredient=self.ingredient, amount=100)
+
+        update_ingredient_stats_task()
+        stats = IngredientStats.objects.get(ingredient=self.ingredient)
+
+        self.assertEqual(stats.user_count, 1)
+        self.assertEqual(stats.score, 2.0)

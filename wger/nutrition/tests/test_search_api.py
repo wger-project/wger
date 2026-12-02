@@ -328,6 +328,43 @@ class GlobalScoreSearchTestMixin:
 
         self.assertEqual(first + second, expected)
 
+    def test_score_search_equal_scores_fall_back_to_name(self):
+        """Equal scores are ordered by name, not by id"""
+        template = Ingredient.objects.get(name='Test ingredient 1')
+        # 'b' is created first, so it has the lower id: only the name can put 'a' first
+        name_b, name_a = [
+            Ingredient.objects.create(
+                name=name,
+                language=template.language,
+                energy=100,
+                protein=10,
+                carbohydrates=10,
+                fat=10,
+            )
+            for name in ('Score search milk b', 'Score search milk a')
+        ]
+        self.set_scores({name_a: 3.0, name_b: 3.0})
+
+        self.assertEqual(self.score_search_ids(), [name_a.pk, name_b.pk])
+
+    def test_score_search_follows_updated_stats(self):
+        """When diary usage changes, the next task run changes the order"""
+        self.prepare_score_search()
+        first, second, newly_used, previously_used = self.score_ingredients
+        plan = NutritionPlan.objects.filter(user__username='test').first()
+        log = LogItem.objects.create(plan=plan, ingredient=previously_used, amount=100)
+        update_ingredient_stats_task()
+        self.assertEqual(self.score_search_ids()[0], previously_used.pk)
+
+        log.delete()
+        LogItem.objects.create(plan=plan, ingredient=newly_used, amount=100)
+        update_ingredient_stats_task()
+
+        self.assertEqual(
+            self.score_search_ids(),
+            [newly_used.pk, first.pk, second.pk, previously_used.pk],
+        )
+
     def test_score_search_ranks_in_one_query(self):
         """The score is joined in the search query, not fetched per ingredient"""
         self.prepare_score_search()
@@ -787,3 +824,21 @@ class IngredientSearchRankingApiTestCase(BaseTestCase, ApiBaseTestCase):
 
         self.assertEqual(len(ids), 2)
         self.assertEqual(ids[0], popular.pk)
+
+    def test_global_score_orders_whole_word_matches(self):
+        """Two matches on a whole word inside the name are ordered by score"""
+        for name in ('Black quinoa', 'White quinoa'):
+            Ingredient.objects.create(
+                name=name,
+                source_name='Test',
+                language_id=2,
+                energy=100,
+                protein=10,
+                carbohydrates=10,
+                fat=10,
+            )
+        self.assert_ranked_before(self.search_names('quinoa'), 'Black quinoa', 'White quinoa')
+
+        self.set_score('White quinoa', 10.0)
+
+        self.assert_ranked_before(self.search_names('quinoa'), 'White quinoa', 'Black quinoa')
