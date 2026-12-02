@@ -331,6 +331,7 @@ class GlobalScoreSearchTestMixin:
     def test_score_search_equal_scores_fall_back_to_name(self):
         """Equal scores are ordered by name, not by id"""
         template = Ingredient.objects.get(name='Test ingredient 1')
+        # 'b' is created first, so it has the lower id: only the name can put 'a' first
         name_b, name_a = [
             Ingredient.objects.create(
                 name=name,
@@ -823,3 +824,21 @@ class IngredientSearchRankingApiTestCase(BaseTestCase, ApiBaseTestCase):
 
         self.assertEqual(len(ids), 2)
         self.assertEqual(ids[0], popular.pk)
+
+    def test_global_score_orders_whole_word_matches(self):
+        """Two matches on a whole word inside the name are ordered by score"""
+        for name in ('Black quinoa', 'White quinoa'):
+            Ingredient.objects.create(
+                name=name,
+                source_name='Test',
+                language_id=2,
+                energy=100,
+                protein=10,
+                carbohydrates=10,
+                fat=10,
+            )
+        self.assert_ranked_before(self.search_names('quinoa'), 'Black quinoa', 'White quinoa')
+
+        self.set_score('White quinoa', 10.0)
+
+        self.assert_ranked_before(self.search_names('quinoa'), 'White quinoa', 'Black quinoa')
