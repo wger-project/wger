@@ -328,6 +328,24 @@ class GlobalScoreSearchTestMixin:
 
         self.assertEqual(first + second, expected)
 
+    def test_score_search_equal_scores_fall_back_to_name(self):
+        """Equal scores are ordered by name, not by id"""
+        template = Ingredient.objects.get(name='Test ingredient 1')
+        name_b, name_a = [
+            Ingredient.objects.create(
+                name=name,
+                language=template.language,
+                energy=100,
+                protein=10,
+                carbohydrates=10,
+                fat=10,
+            )
+            for name in ('Score search milk b', 'Score search milk a')
+        ]
+        self.set_scores({name_a: 3.0, name_b: 3.0})
+
+        self.assertEqual(self.score_search_ids(), [name_a.pk, name_b.pk])
+
     def test_score_search_ranks_in_one_query(self):
         """The score is joined in the search query, not fetched per ingredient"""
         self.prepare_score_search()
