@@ -654,6 +654,14 @@ class ApiDeleteTestCase:
             count_after = self.resource.objects.all().count()
             self.assertEqual(count_before, count_after)
 
+            # Different logged in user, while the object still exists
+            self.authenticate(self.user_fail)
+            count_before = self.resource.objects.all().count()
+            response = self.client.delete(self.url_detail)
+            self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+            count_after = self.resource.objects.all().count()
+            self.assertEqual(count_before, count_after)
+
             # Authorized user (owner)
             self.authenticate()
             count_before = self.resource.objects.all().count()
@@ -661,11 +669,6 @@ class ApiDeleteTestCase:
             self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
             count_after = self.resource.objects.all().count()
             self.assertEqual(count_before - 1, count_after)
-
-            # Different logged in user
-            self.authenticate(self.user_fail)
-            response = self.client.delete(self.url_detail)
-            self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
         else:
             # Anonymous user
