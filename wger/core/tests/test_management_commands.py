@@ -26,6 +26,7 @@ from django.core.management.base import CommandError
 
 # wger
 from wger.core.tests.base_testcase import WgerTestCase
+from wger.core.thumbnails import PruneResult
 
 
 class ClearCacheCommandTestCase(WgerTestCase):
@@ -72,3 +73,47 @@ class UpdateUserCacheCommandTestCase(WgerTestCase):
 
         for user in User.objects.select_related('usercache'):
             self.assertEqual(user.usercache.last_activity, last_activity(user))
+
+
+class PruneThumbnailsCommandTestCase(WgerTestCase):
+    """
+    Tests the prune-thumbnails command
+    """
+
+    module = import_module('wger.core.management.commands.prune-thumbnails')
+
+    def run_command(self, *args, result=None) -> tuple[mock.MagicMock, str, str]:
+        out, err = StringIO(), StringIO()
+        with mock.patch.object(self.module, 'prune_thumbnails') as mock_prune:
+            mock_prune.return_value = result or PruneResult()
+            call_command('prune-thumbnails', *args, stdout=out, stderr=err)
+        return mock_prune, out.getvalue(), err.getvalue()
+
+    def test_defaults_to_dry_run_on_the_storage_root(self):
+        """Without options the whole storage is scanned without deleting"""
+        mock_prune, output, _ = self.run_command(result=PruneResult(removed_count=2))
+
+        mock_prune.assert_called_once_with('', False)
+        self.assertIn('Would delete: 2 files', output)
+        self.assertIn('Re-run with --delete', output)
+
+    def test_options_are_passed_on(self):
+        """--path and --delete are passed to prune_thumbnails"""
+        mock_prune, output, _ = self.run_command(
+            '--path',
+            'ingredients',
+            '--delete',
+            result=PruneResult(removed_count=2),
+        )
+
+        mock_prune.assert_called_once_with('ingredients', True)
+        self.assertIn('Deleted: 2 files', output)
+        self.assertNotIn('Re-run with --delete', output)
+
+    def test_failed_deletes_go_to_stderr(self):
+        """Every file that could not be deleted is reported on stderr"""
+        result = PruneResult(removed_count=1, failed=[('a.jpg.1x1.jpg', OSError('read-only'))])
+
+        _, _, err = self.run_command('--delete', result=result)
+
+        self.assertIn('Failed to delete a.jpg.1x1.jpg: read-only', err)
