@@ -18,6 +18,8 @@
 import environ
 
 # wger
+from wger.utils.constants import DOWNLOAD_INGREDIENT_NONE
+
 from .settings_global import *
 
 env = environ.Env()
@@ -47,6 +49,8 @@ WGER_SETTINGS['ALLOW_GUEST_USERS'] = True
 WGER_SETTINGS['ALLOW_UPLOAD_VIDEOS'] = False
 WGER_SETTINGS['MIN_ACCOUNT_AGE_TO_TRUST'] = 21  # in days
 WGER_SETTINGS['EXERCISE_CACHE_TTL'] = 3600  # in seconds
+# No ingredient images from the internet
+WGER_SETTINGS['DOWNLOAD_INGREDIENTS_FROM'] = DOWNLOAD_INGREDIENT_NONE
 
 DATABASES = {
     'default': {

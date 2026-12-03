@@ -131,7 +131,6 @@ class FetchIngredientImageTestCase(WgerTestCase):
         ingredient.save()
 
         with self.settings(
-            TESTING=False,
             WGER_SETTINGS={
                 'DOWNLOAD_INGREDIENTS_FROM': DOWNLOAD_INGREDIENT_OFF,
                 'INGREDIENT_IMAGE_CHECK_INTERVAL': datetime.timedelta(days=5),
@@ -139,7 +138,7 @@ class FetchIngredientImageTestCase(WgerTestCase):
         ):
             result = fetch_ingredient_image(1)
 
-            # The log entry proves the TESTING guard was passed
+            # The log entry proves the earlier checks were passed
             mock_logger.assert_any_call('Fetching image for ingredient 1')
             mock_request.assert_not_called()
             self.assertIsNone(result)
@@ -151,7 +150,6 @@ class FetchIngredientImageTestCase(WgerTestCase):
         Test that no images are fetched if the appropriate setting is not set
         """
         with self.settings(
-            TESTING=False,
             WGER_SETTINGS={
                 'DOWNLOAD_INGREDIENTS_FROM': False,
                 'INGREDIENT_IMAGE_CHECK_INTERVAL': datetime.timedelta(days=5),
@@ -182,7 +180,6 @@ class FetchIngredientImageTestCase(WgerTestCase):
         ingredient.save()
 
         with self.settings(
-            TESTING=False,
             WGER_SETTINGS={
                 'DOWNLOAD_INGREDIENTS_FROM': DOWNLOAD_INGREDIENT_OFF,
                 'INGREDIENT_IMAGE_CHECK_INTERVAL': datetime.timedelta(days=5),
@@ -218,7 +215,6 @@ class FetchIngredientImageTestCase(WgerTestCase):
         ingredient.save()
 
         with self.settings(
-            TESTING=False,
             WGER_SETTINGS={
                 'DOWNLOAD_INGREDIENTS_FROM': DOWNLOAD_INGREDIENT_OFF,
                 'INGREDIENT_IMAGE_CHECK_INTERVAL': datetime.timedelta(days=5),
@@ -273,7 +269,6 @@ class FetchIngredientImageTestCase(WgerTestCase):
         ingredient.save()
 
         with self.settings(
-            TESTING=False,
             WGER_SETTINGS={'DOWNLOAD_INGREDIENTS_FROM': DOWNLOAD_INGREDIENT_OFF},
         ):
             # Act
@@ -312,7 +307,6 @@ class FetchIngredientImageTestCase(WgerTestCase):
 
         with self.settings(
             WGER_SETTINGS={'DOWNLOAD_INGREDIENTS_FROM': DOWNLOAD_INGREDIENT_OFF},
-            TESTING=False,
         ):
             # Act
             result = fetch_ingredient_image(1)
@@ -356,9 +350,7 @@ class FetchIngredientImageTestCase(WgerTestCase):
         object could probably be done better
         """
 
-        with self.settings(
-            WGER_SETTINGS={'DOWNLOAD_INGREDIENTS_FROM': DOWNLOAD_INGREDIENT_WGER}, TESTING=False
-        ):
+        with self.settings(WGER_SETTINGS={'DOWNLOAD_INGREDIENTS_FROM': DOWNLOAD_INGREDIENT_WGER}):
             # Act
             result = fetch_ingredient_image(1)
 
