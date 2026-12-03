@@ -12,9 +12,6 @@
 #
 # You should have received a copy of the GNU Affero General Public License
 
-# Standard Library
-import os
-
 # Third Party
 from PIL import (
     Image,
@@ -34,14 +31,15 @@ def validate_gallery_image(gallery_image) -> dict:
             'message': 'No image file associated with this record',
         }
 
-    # Check if file exists on disk
+    # Use the storage API, a remote storage (S3) has no local path
+    storage = gallery_image.image.storage
+    name = gallery_image.image.name
     try:
-        file_path = gallery_image.image.path
-        if not os.path.exists(file_path):
+        if not storage.exists(name):
             return {
                 'valid': False,
                 'issue_type': 'missing_file',
-                'message': f'File not found on disk: {file_path}',
+                'message': f'File not found in storage: {name}',
             }
     except Exception as e:
         return {
@@ -53,7 +51,7 @@ def validate_gallery_image(gallery_image) -> dict:
     # File size check (20MB max)
     MAX_FILE_SIZE_MB = 20
     try:
-        file_size = os.path.getsize(file_path)
+        file_size = storage.size(name)
         if file_size > 1024 * 1024 * MAX_FILE_SIZE_MB:
             return {
                 'valid': False,
@@ -71,7 +69,7 @@ def validate_gallery_image(gallery_image) -> dict:
 
     # Try opening the file with PIL
     try:
-        with open(file_path, 'rb') as f:
+        with storage.open(name, 'rb') as f:
             img = Image.open(f)
             img_format = img.format.lower() if img.format else 'unknown'
     except UnidentifiedImageError:

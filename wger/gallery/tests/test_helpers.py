@@ -14,13 +14,19 @@
 # Standard Library
 import os
 import tempfile
+from io import BytesIO
 
 # Django
-from django.core.files.storage import InMemoryStorage
+from django.core.files.base import ContentFile
+from django.core.files.storage import (
+    InMemoryStorage,
+    default_storage,
+)
 from django.test import (
     SimpleTestCase,
     override_settings,
 )
+from django.utils._os import safe_join
 
 # Third Party
 from PIL import Image
@@ -38,6 +44,9 @@ class NoPathStorage(InMemoryStorage):
 
     def path(self, name):
         raise NotImplementedError("This backend doesn't support absolute paths.")
+
+    def _relative_path(self, name):
+        return os.path.relpath(safe_join(self.location, name), self.location)
 
 
 class ValidateGalleryImageTestCase(SimpleTestCase):
@@ -114,7 +123,7 @@ class ValidateGalleryImageTestCase(SimpleTestCase):
         result = validate_gallery_image(self.gallery_image('gone.jpg'))
 
         self.assertEqual(result['issue_type'], 'missing_file')
-        self.assertIn('File not found on disk', result['message'])
+        self.assertIn('File not found in storage', result['message'])
 
 
 class ValidateGalleryImageWithoutPathTestCase(SimpleTestCase):
@@ -129,11 +138,13 @@ class ValidateGalleryImageWithoutPathTestCase(SimpleTestCase):
         }
     )
     def test_storage_without_path(self):
-        """Without a local path the image is reported as not accessible"""
+        """Files are read through the storage, an existing image is valid"""
+        content = BytesIO()
+        Image.new('RGB', (10, 10), 'red').save(content, 'JPEG')
         gallery_image = GalleryImage()
-        gallery_image.image.name = 'a.jpg'
+        gallery_image.image.name = default_storage.save('a.jpg', ContentFile(content.getvalue()))
+        missing = GalleryImage()
+        missing.image.name = 'gone.jpg'
 
-        result = validate_gallery_image(gallery_image)
-
-        self.assertEqual(result['issue_type'], 'missing_file')
-        self.assertIn('Cannot access file', result['message'])
+        self.assertTrue(validate_gallery_image(gallery_image)['valid'])
+        self.assertEqual(validate_gallery_image(missing)['issue_type'], 'missing_file')
