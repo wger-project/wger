@@ -33,6 +33,7 @@ from wger.exercises.models import (
 
 
 class TestSyncManagementCommands(SimpleTestCase):
+    @patch('wger.core.management.wger_command.check_min_server_version')
     @patch('wger.exercises.sync.handle_deleted_entries')
     @patch('wger.exercises.sync.sync_muscles')
     @patch('wger.exercises.sync.sync_languages')
@@ -49,8 +50,11 @@ class TestSyncManagementCommands(SimpleTestCase):
         mock_sync_languages: MagicMock,
         mock_sync_muscles: MagicMock,
         mock_delete_entries: MagicMock,
+        mock_check_min_version: MagicMock,
     ):
         call_command('sync-exercises')
+
+        mock_check_min_version.assert_called()
 
         mock_sync_licenses.assert_called()
         mock_sync_categories.assert_called()

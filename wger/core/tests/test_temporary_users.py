@@ -62,7 +62,11 @@ class DemoUserTestCase(WgerTestCase):
         """
         return User.objects.filter(userprofile__is_temporary=1).count()
 
-    def test_anonymous_request_creates_no_session(self):
+    @mock.patch(
+        'wger.software.views.fetch_github_stats',
+        return_value={'nr_users': 1, 'nr_exercises': 1, 'nr_ingredients': 1, 'nr_stars': 1},
+    )
+    def test_anonymous_request_creates_no_session(self, mock_stats):
         """
         Reading a public page without logging in creates no session row
         """
