@@ -12,18 +12,61 @@
 #
 # You should have received a copy of the GNU Affero General Public License
 
+# Standard Library
+import datetime
+import decimal
+
 # Django
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
+from django.utils.dateparse import (
+    parse_date,
+    parse_datetime,
+)
 
 # Third Party
 from rest_framework import status
 from rest_framework.test import APITestCase
 
 # wger
-from wger.core.tests.base_testcase import BaseTestCase
+from wger.core.tests.base_testcase import (
+    BaseTestCase,
+    get_field_snapshot,
+)
+
+
+def as_datetime(value) -> datetime.datetime | None:
+    """Returns the value as datetime if it is one or a string with a date and a time"""
+    if isinstance(value, datetime.datetime):
+        return value
+    if isinstance(value, str) and 'T' in value:
+        return parse_datetime(value)
+    return None
+
+
+def api_values_equal(sent, stored) -> bool:
+    """Whether a value sent to the API and the value it returns mean the same"""
+    if isinstance(sent, (list, tuple)) or isinstance(stored, (list, tuple)):
+        return sorted(map(str, sent)) == sorted(map(str, stored))
+    if isinstance(sent, bool) or isinstance(stored, bool):
+        return str(sent).lower() == str(stored).lower()
+
+    # A date sent to a DateTimeField comes back as midnight in the owner's time zone
+    sent_date = sent if type(sent) is datetime.date else parse_date(str(sent))
+    stored_datetime = as_datetime(stored)
+    if sent_date is not None and stored_datetime is not None:
+        return stored_datetime.date() == sent_date
+
+    sent_datetime = as_datetime(sent)
+    if sent_datetime is not None and stored_datetime is not None:
+        return sent_datetime == stored_datetime
+
+    try:
+        return decimal.Decimal(str(sent)) == decimal.Decimal(str(stored))
+    except decimal.InvalidOperation:
+        return str(sent) == str(stored)
 
 
 class ApiBaseTestCase(APITestCase):
@@ -112,6 +155,32 @@ class ApiBaseTestCase(APITestCase):
         user_obj = User.objects.get(username=username)
 
         self.client.force_authenticate(user=user_obj)
+
+    def get_detail_snapshot(self) -> dict:
+        """Returns the stored field values of the object of the detail view"""
+        return get_field_snapshot(self.resource.objects.get(pk=self.pk))
+
+    def assert_data_stored(self, data_before: dict | None = None):
+        """
+        Reads the detail view as the owner and checks that it shows the values of `data`
+
+        With `data_before`, the detail view before the write, it also checks that at least
+        one value in `data` differs from the old one, otherwise the check would prove nothing.
+        """
+        if data_before is not None:
+            self.assertTrue(
+                any(not api_values_equal(v, data_before[k]) for k, v in self.data.items()),
+                'test data equals the stored values',
+            )
+
+        self.authenticate()
+        response = self.client.get(self.url_detail)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        for key, value in self.data.items():
+            self.assertTrue(
+                api_values_equal(value, response.data[key]),
+                f'{key}: sent {value!r}, stored {response.data[key]!r}',
+            )
 
 
 class ApiGetTestCase:
@@ -423,21 +492,25 @@ class ApiPatchTestCase:
 
             # Authorized user (owner)
             self.authenticate()
+            data_before = self.client.get(self.url_detail).data
             response = self.client.patch(self.url_detail, data=self.data)
             self.assertIn(response.status_code, (status.HTTP_201_CREATED, status.HTTP_200_OK))
+            self.assert_data_stored(data_before)
 
             # Try updating each of the object's values
             for key in self.data:
                 response = self.client.patch(self.url_detail, data={key: self.data[key]})
                 self.assertEqual(response.status_code, status.HTTP_200_OK)
 
-            # Different logged in user
+            # Different logged in user, the object stays unchanged
+            snapshot = self.get_detail_snapshot()
             self.authenticate(self.user_fail)
             response = self.client.patch(self.url_detail, data=self.data)
             self.assertIn(
                 response.status_code,
                 (status.HTTP_403_FORBIDDEN, status.HTTP_404_NOT_FOUND),
             )
+            self.assertEqual(self.get_detail_snapshot(), snapshot)
         else:
             # Anonymous user
             response = self.client.patch(self.url_detail, data=self.data)
@@ -542,14 +615,18 @@ class ApiPutTestCase:
 
             # Authorized user (owner)
             self.authenticate()
+            data_before = self.client.get(self.url_detail).data
             response = self.client.put(self.url_detail, data=self.data)
             self.assertIn(response.status_code, (status.HTTP_200_OK, status.HTTP_201_CREATED))
+            self.assert_data_stored(data_before)
 
-            # Different logged-in user
+            # Different logged-in user, the object stays unchanged
             count_before = self.resource.objects.all().count()
+            snapshot = self.get_detail_snapshot()
             self.authenticate(self.user_fail)
             response = self.client.put(self.url_detail, data=self.data)
             count_after = self.resource.objects.all().count()
+            self.assertEqual(self.get_detail_snapshot(), snapshot)
 
             # Even if we PUT to a detail resource that does not belong to us,
             # the created object will have the correct user assigned.
