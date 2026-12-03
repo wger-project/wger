@@ -57,20 +57,23 @@ jobs:
         run: |
           uv run ./manage.py makemigrations --check --dry-run
 
-      # Only run the tests with coverage for one version of python.
+      # Only run the tests with coverage for one version of python. 3.14 because the
+      # low-overhead sysmon tracer supports branch coverage only from there on.
       - name: Test the application with coverage
-        if: matrix.python-version == 3.13
+        if: matrix.python-version == 3.14
+        env:
+          COVERAGE_CORE: sysmon
         run: |
-          uv run coverage run --source='.' ./manage.py test --parallel auto
+          uv run coverage run ./manage.py test --parallel auto
           uv run coverage lcov
 
       - name: Test the application
-        if: matrix.python-version != 3.13
+        if: matrix.python-version != 3.14
         run: |
           uv run ./manage.py test --parallel auto
 
       - name: Coveralls
-        if: matrix.python-version == 3.13
+        if: matrix.python-version == 3.14
         uses: coverallsapp/github-action@v2
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
