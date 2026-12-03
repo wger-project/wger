@@ -14,13 +14,23 @@
 
 # Standard Library
 import datetime
+from importlib import import_module
+from io import StringIO
+from unittest import mock
 
 # Django
 from django.contrib.auth.models import User
 from django.core.management import call_command
+from django.utils import timezone
 
 # wger
 from wger.core.tests.base_testcase import WgerTestCase
+from wger.measurements.generators import (
+    DUMMY_CATEGORIES,
+    generate_body_weight,
+    generate_measurement_categories,
+    generate_measurements,
+)
 from wger.measurements.models import (
     Category,
     Measurement,
@@ -29,54 +39,70 @@ from wger.measurements.models.category import MetricType
 
 
 class MeasurementGeneratorTestCase(WgerTestCase):
-    def test_generator_categories(self):
-        # Arrange
-        Category.objects.all().delete()
+    """
+    Tests the measurement generators
+    """
 
-        # Act
-        call_command(
-            'dummy-generator-measurement-categories',
-            '--nr-categories',
-            10,
+    def setUp(self):
+        super().setUp()
+        Category.objects.all().delete()
+        self.user = User.objects.get(pk=1)
+
+    def test_categories_come_from_the_dummy_list(self):
+        """The requested number of categories is created with names from the dummy list"""
+        categories = generate_measurement_categories(self.user, 12)
+
+        self.assertEqual(Category.objects.filter(user=self.user).count(), 12)
+        names = {c['name'] for c in DUMMY_CATEGORIES}
+        self.assertTrue(all(c.name in names for c in categories))
+
+    def test_entries_fill_the_users_own_categories(self):
+        """Every own category gets the entries, official ones are left out"""
+        own = generate_measurement_categories(self.user, 2)
+        body_weight = Category.get_or_create_body_weight(self.user, unit='kg')
+
+        generate_measurements(self.user, 4)
+
+        for category in own:
+            self.assertEqual(category.measurement_set.count(), 4)
+        self.assertFalse(body_weight.measurement_set.exists())
+
+    def test_entries_only_in_the_given_categories(self):
+        """With categories passed, the other categories stay empty"""
+        first, second = generate_measurement_categories(self.user, 2)
+
+        generate_measurements(self.user, 4, categories=[first])
+
+        self.assertEqual(first.measurement_set.count(), 4)
+        self.assertFalse(second.measurement_set.exists())
+
+    def test_entries_are_midnight_every_second_day_in_the_user_time_zone(self):
+        """Each entry is the start of its day in the owner's time zone, two days apart"""
+        self.user.userprofile.time_zone = 'America/New_York'
+        self.user.userprofile.save()
+        generate_measurement_categories(self.user, 1)
+
+        entries = generate_measurements(self.user, 3)
+
+        tz = self.user.userprofile.zone_info
+        today = timezone.localdate(timezone=tz)
+        self.assertEqual(
+            [e.date.astimezone(tz) for e in entries],
+            [
+                datetime.datetime.combine(today - datetime.timedelta(days=d), datetime.time.min, tz)
+                for d in (0, 2, 4)
+            ],
         )
 
-        # Assert
-        self.assertEqual(Category.objects.filter(user_id=1).count(), 10)
+    def test_existing_days_are_skipped(self):
+        """A second run adds nothing for days that already have an entry"""
+        generate_measurement_categories(self.user, 1)
+        generate_measurements(self.user, 3)
 
-    def test_generator_entries(self):
-        # Arrange
-        Category.objects.all().delete()
+        entries = generate_measurements(self.user, 5)
 
-        # Act
-        call_command(
-            'dummy-generator-measurement-categories',
-            '--nr-categories',
-            1,
-        )
-        call_command(
-            'dummy-generator-measurements',
-            '--nr-measurements',
-            10,
-        )
-
-        # Assert
-        self.assertEqual(Measurement.objects.filter(category__user_id=1).count(), 10)
-
-    def test_generator_entries_are_midnight_in_the_user_time_zone(self):
-        """Each entry is stored as the start of its day in the owner's time zone"""
-        Category.objects.all().delete()
-        user = User.objects.get(pk=1)
-        user.userprofile.time_zone = 'America/New_York'
-        user.userprofile.save()
-
-        call_command('dummy-generator-measurement-categories', '--nr-categories', 1)
-        call_command('dummy-generator-measurements', '--nr-measurements', 3, '--user-id', 1)
-
-        tz = user.userprofile.zone_info
-        entries = Measurement.objects.filter(category__user=user)
-        self.assertEqual(entries.count(), 3)
-        for entry in entries:
-            self.assertEqual(entry.date.astimezone(tz).time(), datetime.time.min)
+        self.assertEqual(len(entries), 2)
+        self.assertEqual(Measurement.objects.filter(category__user=self.user).count(), 5)
 
     def test_generator_health_blood_pressure(self):
         """
@@ -146,12 +172,82 @@ class MeasurementGeneratorTestCase(WgerTestCase):
 
 
 class BodyWeightGeneratorTestCase(WgerTestCase):
-    def test_generator(self):
-        # Arrange
+    """
+    Tests the body weight generator
+    """
+
+    def test_one_entry_per_day(self):
+        """The entries go back one day each, starting today"""
         Measurement.objects.all().delete()
+        user = User.objects.get(pk=1)
 
-        # Act
-        call_command('dummy-generator-body-weight', '--nr-entries', 100)
+        entries = generate_body_weight(user, 5)
 
-        # Assert
-        self.assertEqual(Measurement.body_weight_for(1).count(), 100)
+        self.assertEqual(Measurement.body_weight_for(user).count(), 5)
+        dates = [e.date.date() for e in entries]
+        today = timezone.now().date()
+        self.assertEqual(dates, [today - datetime.timedelta(days=i) for i in range(5)])
+
+
+class MeasurementGeneratorCommandTestCase(WgerTestCase):
+    """
+    Tests the measurement generator commands
+    """
+
+    categories_module = import_module(
+        'wger.measurements.management.commands.dummy-generator-measurement-categories'
+    )
+    measurements_module = import_module(
+        'wger.measurements.management.commands.dummy-generator-measurements'
+    )
+    body_weight_module = import_module(
+        'wger.measurements.management.commands.dummy-generator-body-weight'
+    )
+
+    def test_categories_for_one_user(self):
+        """The number of categories is passed on for the given user"""
+        with mock.patch.object(
+            self.categories_module, 'generate_measurement_categories'
+        ) as mock_generate:
+            call_command(
+                'dummy-generator-measurement-categories',
+                '--nr-categories',
+                3,
+                '--user-id',
+                1,
+                stdout=StringIO(),
+            )
+
+        mock_generate.assert_called_once_with(User.objects.get(pk=1), 3)
+
+    def test_more_than_ten_categories_are_refused(self):
+        """Above the maximum the command exits without creating anything"""
+        with (
+            mock.patch.object(
+                self.categories_module, 'generate_measurement_categories'
+            ) as mock_generate,
+            mock.patch('sys.stdout', new_callable=StringIO),
+            self.assertRaises(SystemExit),
+        ):
+            call_command('dummy-generator-measurement-categories', '--nr-categories', 11)
+
+        mock_generate.assert_not_called()
+
+    def test_measurements_for_all_users(self):
+        """Without options every user's own categories are filled"""
+        with mock.patch.object(self.measurements_module, 'generate_measurements') as mock_generate:
+            call_command('dummy-generator-measurements', stdout=StringIO())
+
+        self.assertEqual(
+            mock_generate.call_args_list,
+            [mock.call(user, 40, None) for user in User.objects.all()],
+        )
+
+    def test_body_weight_for_one_user(self):
+        """The number of entries is passed on for the given user"""
+        with mock.patch.object(self.body_weight_module, 'generate_body_weight') as mock_generate:
+            call_command(
+                'dummy-generator-body-weight', '--nr-entries', 7, '--user-id', 1, stdout=StringIO()
+            )
+
+        mock_generate.assert_called_once_with(User.objects.get(pk=1), 7)

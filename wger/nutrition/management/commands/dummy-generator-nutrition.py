@@ -12,31 +12,15 @@
 #
 # You should have received a copy of the GNU Affero General Public License
 
-# Standard Library
-import datetime
-import logging
-from random import (
-    choice,
-    randint,
-)
-from uuid import uuid4
-
 # Django
 from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand
-from django.utils import timezone
 
 # wger
-from wger.nutrition.models import (
-    Ingredient,
-    LogItem,
-    Meal,
-    MealItem,
-    NutritionPlan,
+from wger.nutrition.generators import (
+    generate_nutrition_plans,
+    random_ingredients,
 )
-
-
-logger = logging.getLogger(__name__)
 
 
 class Command(BaseCommand):
@@ -85,68 +69,19 @@ class Command(BaseCommand):
         users = (
             [User.objects.get(pk=options['user_id'])] if options['user_id'] else User.objects.all()
         )
-        ingredients = [i for i in Ingredient.objects.order_by('?').all()[:100]]
-        meals_per_plan = 4
+        ingredients = random_ingredients()
 
         for user in users:
-            diary_entries = []
             self.stdout.write(f'- processing user {user.username}')
+            plans = generate_nutrition_plans(
+                user,
+                options['nr_plans'],
+                nr_diary_dates=options['nr_diary_dates'],
+                nr_diary_entries=options['nr_diary_entries'],
+                ingredients=ingredients,
+            )
 
-            # Add plan
-            for _ in range(0, options['nr_plans']):
-                uid = str(uuid4()).split('-')
-                start_date = datetime.date.today() - datetime.timedelta(days=randint(0, 100))
-                plan = NutritionPlan(
-                    description=f'Dummy nutritional plan - {uid[1]}',
-                    creation_date=start_date,
-                    user=user,
-                )
-                plan.save()
-
-                if int(options['verbosity']) >= 2:
+            if int(options['verbosity']) >= 2:
+                for plan in plans:
                     self.stdout.write(f'  created plan {plan.description}')
-
-                # Add meals
-                for i in range(0, meals_per_plan):
-                    order = 1
-                    meal = Meal(
-                        plan=plan,
-                        order=order,
-                        name=f'Dummy meal {i}',
-                        time=datetime.time(hour=randint(0, 23), minute=randint(0, 59)),
-                    )
-                    meal.save()
-
-                    # Add meal items
-                    for _ in range(0, randint(1, 5)):
-                        meal_item = MealItem(
-                            meal=meal,
-                            ingredient=choice(ingredients),
-                            weight_unit=None,
-                            order=order,
-                            amount=randint(10, 250),
-                        )
-                        meal_item.save()
-                        order = order + 1
-
-                # Add diary entries
-                for _ in range(0, options['nr_diary_dates']):
-                    date = timezone.now() - datetime.timedelta(
-                        days=randint(0, 100),
-                        hours=randint(0, 12),
-                        minutes=randint(0, 59),
-                    )
-                    for _ in range(0, options['nr_diary_entries']):
-                        log = LogItem(
-                            plan=plan,
-                            datetime=date,
-                            ingredient=choice(ingredients),
-                            weight_unit=None,
-                            amount=randint(10, 300),
-                        )
-                        diary_entries.append(log)
-
-                if int(options['verbosity']) >= 2:
                     self.stdout.write(f'  created {options["nr_diary_dates"]} diary entries')
-
-            LogItem.objects.bulk_create(diary_entries)

@@ -12,24 +12,13 @@
 #
 # You should have received a copy of the GNU Affero General Public License
 
-# Standard Library
-import datetime
-import logging
-import random
-
 # Django
 from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand
-from django.utils import timezone
 
 # wger
-from wger.measurements.models import (
-    Category,
-    Measurement,
-)
-
-
-logger = logging.getLogger(__name__)
+from wger.measurements.generators import generate_measurements
+from wger.measurements.models import Category
 
 
 class Command(BaseCommand):
@@ -70,35 +59,10 @@ class Command(BaseCommand):
             [User.objects.get(pk=options['user_id'])] if options['user_id'] else User.objects.all()
         )
 
-        new_entries = []
+        categories = (
+            [Category.objects.get(pk=options['category_id'])] if options['category_id'] else None
+        )
+
         for user in users:
-            # Official categories (body weight) are filled by their own generator
-            categories = (
-                [Category.objects.get(pk=options['category_id'])]
-                if options['category_id']
-                else Category.objects.filter(user=user, is_official=False)
-            )
-
             self.stdout.write(f'- processing user {user.username}')
-            tz = user.userprofile.zone_info
-            today = timezone.localdate(timezone=tz)
-
-            for category in categories:
-                base_value = random.randint(10, 100)
-
-                for i in range(options['nr_measurements']):
-                    # Midnight of the day in the user's time zone
-                    day = today - datetime.timedelta(days=2 * i)
-                    date = datetime.datetime.combine(day, datetime.time.min, tzinfo=tz)
-                    if Measurement.objects.filter(category=category, date=date).exists():
-                        continue
-
-                    measurement = Measurement(
-                        category=category,
-                        value=base_value + 0.5 * i + random.randint(-20, 10),
-                        date=date,
-                    )
-                    new_entries.append(measurement)
-
-        # Bulk-create the entries
-        Measurement.objects.bulk_create(new_entries)
+            generate_measurements(user, options['nr_measurements'], categories)

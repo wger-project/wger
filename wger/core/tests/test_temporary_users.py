@@ -122,6 +122,13 @@ class DemoUserTestCase(WgerTestCase):
         # Body weight
         self.assertEqual(Measurement.body_weight_for(user).count(), 40)
 
+        # Other measurements
+        self.assertEqual(Category.objects.filter(user=user, is_official=False).count(), 4)
+        self.assertEqual(
+            Measurement.objects.filter(category__user=user, category__is_official=False).count(),
+            4 * 10,
+        )
+
     def test_demo_entries_are_throttled_per_ip(self):
         """
         Requests without a session above the demo_entries rate create neither

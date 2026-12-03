@@ -21,8 +21,19 @@ import uuid
 # Django
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
-from django.core.management import call_command
 from django.http import HttpRequest
+
+# wger
+from wger.manager.generators import (
+    generate_routines,
+    generate_workout_diary,
+)
+from wger.measurements.generators import (
+    generate_body_weight,
+    generate_measurement_categories,
+    generate_measurements,
+)
+from wger.nutrition.generators import generate_nutrition_plans
 
 
 logger = logging.getLogger(__name__)
@@ -51,32 +62,9 @@ def create_demo_entries(user):
     """
     Creates some demo data for temporary users
     """
-    call_command(
-        'dummy-generator-routines',
-        '--routines=4',
-        f'--user-id={user.id}',
-    )
-    call_command(
-        'dummy-generator-workout-diary',
-        f'--user-id={user.id}',
-    )
-    call_command(
-        'dummy-generator-body-weight',
-        '--nr-entries=40',
-        f'--user-id={user.id}',
-    )
-    call_command(
-        'dummy-generator-nutrition',
-        '--plans=5',
-        f'--user-id={user.id}',
-    )
-    call_command(
-        'dummy-generator-measurement-categories',
-        '--nr-categories=4',
-        f'--user-id={user.id}',
-    )
-    call_command(
-        'dummy-generator-measurements',
-        '--nr-measurements=10',
-        f'--user-id={user.id}',
-    )
+    generate_routines(user, 4)
+    generate_workout_diary(user)
+    generate_body_weight(user, 40)
+    generate_nutrition_plans(user, 5)
+    generate_measurement_categories(user, 4)
+    generate_measurements(user, 10)
