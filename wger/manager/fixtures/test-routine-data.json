@@ -80,7 +80,12 @@
     "fields": {
       "routine": 1,
       "order": 1,
-      "is_rest": false
+      "is_rest": false,
+      "type": "custom",
+      "name": "",
+      "description": "",
+      "need_logs_to_advance": false,
+      "config": null
     }
   },
   {
@@ -89,7 +94,12 @@
     "fields": {
       "routine": 1,
       "order": 3,
-      "is_rest": false
+      "is_rest": false,
+      "type": "custom",
+      "name": "",
+      "description": "",
+      "need_logs_to_advance": false,
+      "config": null
     }
   },
   {
@@ -98,7 +108,12 @@
     "fields": {
       "routine": 1,
       "order": 2,
-      "is_rest": false
+      "is_rest": false,
+      "type": "custom",
+      "name": "",
+      "description": "",
+      "need_logs_to_advance": false,
+      "config": null
     }
   },
   {
@@ -107,7 +122,8 @@
     "fields": {
       "day": 1,
       "order": 1,
-      "comment": "test comment 123"
+      "comment": "test comment 123",
+      "config": null
     }
   },
   {
@@ -116,7 +132,8 @@
     "fields": {
       "day": 1,
       "order": 2,
-      "comment": "test comment 456"
+      "comment": "test comment 456",
+      "config": null
     }
   },
   {
@@ -125,7 +142,8 @@
     "fields": {
       "day": 1,
       "order": 2,
-      "comment": "test comment 789"
+      "comment": "test comment 789",
+      "config": null
     }
   },
   {
@@ -141,7 +159,8 @@
       "order": 1,
       "comment": "",
       "type": "normal",
-      "class_name": null
+      "class_name": null,
+      "config": null
     }
   },
   {
@@ -157,7 +176,8 @@
       "order": 1,
       "comment": "",
       "type": "normal",
-      "class_name": null
+      "class_name": null,
+      "config": null
     }
   },
   {
@@ -173,7 +193,8 @@
       "order": 1,
       "comment": "",
       "type": "normal",
-      "class_name": null
+      "class_name": null,
+      "config": null
     }
   },
   {
@@ -189,7 +210,8 @@
       "order": 1,
       "comment": "",
       "type": "normal",
-      "class_name": null
+      "class_name": null,
+      "config": null
     }
   },
   {

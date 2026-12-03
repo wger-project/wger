@@ -6,7 +6,8 @@
             "ingredient": 5,
             "comment": "",
             "amount": "2",
-            "weight_unit": 1
+            "weight_unit": 1,
+            "meal": null
         },
         "pk": "ee000000-0000-0000-0000-000000000001",
         "model": "nutrition.logitem"
@@ -18,7 +19,8 @@
             "ingredient": 4,
             "comment": "",
             "amount": "100",
-            "weight_unit": null
+            "weight_unit": null,
+            "meal": null
         },
         "pk": "44444444-4444-4444-4444-000000000002",
         "model": "nutrition.logitem"
@@ -30,7 +32,8 @@
             "ingredient": 1,
             "comment": "",
             "amount": "75",
-            "weight_unit": null
+            "weight_unit": null,
+            "meal": null
         },
         "pk": "44444444-4444-4444-4444-000000000003",
         "model": "nutrition.logitem"
@@ -42,7 +45,8 @@
             "ingredient": 1,
             "comment": "",
             "amount": "75",
-            "weight_unit": null
+            "weight_unit": null,
+            "meal": null
         },
         "pk": "44444444-4444-4444-4444-000000000004",
         "model": "nutrition.logitem"
@@ -54,7 +58,8 @@
             "ingredient": 1,
             "comment": "",
             "amount": "75",
-            "weight_unit": null
+            "weight_unit": null,
+            "meal": null
         },
         "pk": "44444444-4444-4444-4444-000000000005",
         "model": "nutrition.logitem"
