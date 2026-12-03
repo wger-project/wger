@@ -17,11 +17,16 @@ import decimal
 import logging
 import os
 import pathlib
+from unittest import skipUnless
 
 # Django
 from django.conf import settings
 from django.core.cache import cache
-from django.test import TestCase
+from django.db import connection
+from django.test import (
+    TestCase,
+    tag,
+)
 from django.urls import (
     NoReverseMatch,
     reverse,
@@ -33,6 +38,14 @@ from wger.utils.constants import TWOPLACES
 
 
 STATUS_CODES_FAIL = (302, 403, 404)
+
+
+def requires_postgres(cls):
+    """
+    Tags the test for the PostgreSQL CI job (`--tag postgres`) and skips it on
+    other databases
+    """
+    return tag('postgres')(skipUnless(connection.vendor == 'postgresql', 'needs PostgreSQL')(cls))
 
 
 def get_reverse(url, kwargs=None):

@@ -12,7 +12,7 @@
 #
 # You should have received a copy of the GNU Affero General Public License
 # Standard Library
-from unittest import skipUnless
+from dataclasses import replace
 
 # Django
 from django.db import connection
@@ -28,6 +28,7 @@ from wger.core.powersync_storage import (
     bootstrap_storage,
     get_storage_target,
 )
+from wger.core.tests.base_testcase import requires_postgres
 
 
 POSTGRES_DB = {'ENGINE': 'django.db.backends.postgresql', 'NAME': 'wger'}
@@ -79,23 +80,33 @@ class GetStorageTargetTestCase(SimpleTestCase):
         self.assertIn("'wger'", message)
 
 
-@skipUnless(connection.vendor == 'postgresql', 'needs PostgreSQL')
+@requires_postgres
 class BootstrapStorageTestCase(TestCase):
     """
     Tests creating the PowerSync role and schema in PostgreSQL
     """
 
-    def test_bootstrap_is_idempotent(self):
-        """A second run keeps the role and schema"""
-        target = StorageTarget(user='ps_test_role', password='secret', database='unused')
-
-        bootstrap_storage(target, 'ps_test_schema')
-        bootstrap_storage(target, 'ps_test_schema')
-
+    def role_state(self) -> list:
         with connection.cursor() as cursor:
             cursor.execute(
-                'SELECT r.rolcanlogin, n.nspname FROM pg_roles r '
+                'SELECT r.rolcanlogin, n.nspname, a.rolpassword FROM pg_roles r '
+                'JOIN pg_authid a ON a.oid = r.oid '
                 'JOIN pg_namespace n ON n.nspowner = r.oid WHERE r.rolname = %s',
                 ['ps_test_role'],
             )
-            self.assertEqual(cursor.fetchall(), [(True, 'ps_test_schema')])
+            return cursor.fetchall()
+
+    def test_bootstrap_creates_and_updates_the_role(self):
+        """The first run creates a login role owning the schema, a second one sets the password"""
+        target = StorageTarget(user='ps_test_role', password='secret', database='unused')
+
+        bootstrap_storage(target, 'ps_test_schema')
+        [(can_login, schema, first_password)] = self.role_state()
+        self.assertTrue(can_login)
+        self.assertEqual(schema, 'ps_test_schema')
+
+        bootstrap_storage(replace(target, password='changed'), 'ps_test_schema')
+        [(can_login, schema, second_password)] = self.role_state()
+        self.assertTrue(can_login)
+        self.assertEqual(schema, 'ps_test_schema')
+        self.assertTrue(second_password != first_password, 'password was not updated')

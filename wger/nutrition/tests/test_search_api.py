@@ -14,12 +14,10 @@
 # along with Workout Manager.  If not, see <http://www.gnu.org/licenses/>.
 
 # Standard Library
-from unittest import skipUnless
 from unittest.mock import patch
 
 # Django
 from django.contrib.auth.models import User
-from django.db import connection
 from django.test import RequestFactory
 from django.urls import reverse
 
@@ -28,7 +26,10 @@ from rest_framework import status
 
 # wger
 from wger.core.tests.api_base_test import ApiBaseTestCase
-from wger.core.tests.base_testcase import BaseTestCase
+from wger.core.tests.base_testcase import (
+    BaseTestCase,
+    requires_postgres,
+)
 from wger.nutrition.api.filtersets import (
     IngredientFilterSet,
     _has_literal_trigram,
@@ -460,7 +461,7 @@ class SearchIngredientApiTestCase(PersonalIngredientSearchTestMixin, BaseTestCas
         self.assertEqual(response.data['count'], 0)
 
 
-@skipUnless(connection.vendor == 'postgresql', 'PostgreSQL ingredient search only')
+@requires_postgres
 class IngredientSearchRankingApiTestCase(BaseTestCase, ApiBaseTestCase):
     """Regression tests for ingredient search retrieval and ranking."""
 

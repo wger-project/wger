@@ -116,6 +116,9 @@ wger/<app>/
 - **Base classes:** `WgerTestCase`, `WgerAddTestCase`, `WgerEditTestCase`, `WgerDeleteTestCase`, `WgerAccessTestCase`
   in `wger/core/tests/base_testcase.py`; `ApiBaseResourceTestCase` and the `Api*TestCase` mixins in
   `wger/core/tests/api_base_test.py`. Use them, and the `test-*.json` fixtures, instead of building setup by hand.
+- **PostgreSQL-only tests:** decorate them with `requires_postgres` (`base_testcase.py`), it tags them for the
+  PostgreSQL CI job and skips them on SQLite. Run them locally with `DJANGO_SETTINGS_MODULE=settings.ci_postgres`
+  and `DATABASE_URL=postgres://...` plus `--tag postgres`.
 - **Cross-cutting API tests as mixins:** wire a new behavior check into the existing per-model `*CustomApiTestCase`
   via a mixin instead of duplicating URLs and payloads in a new class.
 - **Bug fixes need regression tests** that fail on the old code and pass on the new.
