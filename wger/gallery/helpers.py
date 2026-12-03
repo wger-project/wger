@@ -12,18 +12,20 @@
 #
 # You should have received a copy of the GNU Affero General Public License
 
-# Third Party
-from PIL import (
-    Image,
-    UnidentifiedImageError,
-)
+# Django
+from django.core.exceptions import ValidationError
+from django.core.files import File
+
+# wger
+from wger.utils.images import validate_image_static_no_animation
 
 
 def validate_gallery_image(gallery_image) -> dict:
     """
-    Validate a single gallery image against the validation rules
+    Validate a single gallery image with the rules of the upload
+
+    The issue type is the code of the upload's validation error.
     """
-    # Check if file exists
     if not gallery_image.image or not gallery_image.image.name:
         return {
             'valid': False,
@@ -48,60 +50,16 @@ def validate_gallery_image(gallery_image) -> dict:
             'message': f'Cannot access file: {str(e)}',
         }
 
-    # File size check (20MB max)
-    MAX_FILE_SIZE_MB = 20
-    try:
-        file_size = storage.size(name)
-        if file_size > 1024 * 1024 * MAX_FILE_SIZE_MB:
-            return {
-                'valid': False,
-                'issue_type': 'oversized',
-                'message': (
-                    f'File too large: {file_size / (1024 * 1024):.1f}MB (max {MAX_FILE_SIZE_MB}MB)'
-                ),
-            }
-    except Exception as e:
-        return {
-            'valid': False,
-            'issue_type': 'corrupted',
-            'message': f'Cannot determine file size: {str(e)}',
-        }
-
-    # Try opening the file with PIL
     try:
         with storage.open(name, 'rb') as f:
-            img = Image.open(f)
-            img_format = img.format.lower() if img.format else 'unknown'
-    except UnidentifiedImageError:
-        return {
-            'valid': False,
-            'issue_type': 'corrupted',
-            'message': 'File is not a valid image',
-        }
+            validate_image_static_no_animation(File(f, name))
+    except ValidationError as e:
+        return {'valid': False, 'issue_type': e.code, 'message': e.message}
     except Exception as e:
         return {
             'valid': False,
             'issue_type': 'corrupted',
             'message': f'Cannot open image: {str(e)}',
-        }
-
-    # Supported types
-    allowed_formats = {'jpeg', 'jpg', 'png', 'webp'}
-    if img_format not in allowed_formats:
-        return {
-            'valid': False,
-            'issue_type': 'invalid_format',
-            'message': (
-                f'Unsupported format: {img_format} (allowed: {", ".join(allowed_formats)})'
-            ),
-        }
-
-    # Check for animation
-    if img_format == 'webp' and getattr(img, 'is_animated', False):
-        return {
-            'valid': False,
-            'issue_type': 'animated',
-            'message': 'Animated images are not supported',
         }
 
     return {'valid': True, 'issue_type': None, 'message': 'Valid image'}

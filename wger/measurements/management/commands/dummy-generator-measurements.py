@@ -12,9 +12,15 @@
 #
 # You should have received a copy of the GNU Affero General Public License
 
+# Standard Library
+import uuid
+
 # Django
 from django.contrib.auth.models import User
-from django.core.management.base import BaseCommand
+from django.core.management.base import (
+    BaseCommand,
+    CommandError,
+)
 
 # wger
 from wger.measurements.generators import generate_measurements
@@ -41,8 +47,8 @@ class Command(BaseCommand):
             '--category-id',
             action='store',
             dest='category_id',
-            type=int,
-            help='Add only to the specified measurement category ID (default: all)',
+            type=uuid.UUID,
+            help='Add only to the specified measurement category ID, for its owner (default: all)',
         )
         parser.add_argument(
             '--user-id',
@@ -59,9 +65,13 @@ class Command(BaseCommand):
             [User.objects.get(pk=options['user_id'])] if options['user_id'] else User.objects.all()
         )
 
-        categories = (
-            [Category.objects.get(pk=options['category_id'])] if options['category_id'] else None
-        )
+        categories = None
+        if options['category_id']:
+            category = Category.objects.get(pk=options['category_id'])
+            if options['user_id'] and category.user_id != options['user_id']:
+                raise CommandError('The category belongs to another user')
+            users = [category.user]
+            categories = [category]
 
         for user in users:
             self.stdout.write(f'- processing user {user.username}')

@@ -44,15 +44,21 @@ DUMMY_CATEGORIES = [
 def generate_body_weight(user: User, nr_entries: int) -> list:
     """
     Creates one body weight entry per day, going back from now
+
+    Days that already have an entry, in the user's time zone, are skipped.
     """
     base_weight = 80
+    tz = user.userprofile.zone_info
     category = Category.get_or_create_body_weight(user, unit=user.userprofile.weight_unit)
-    existing_entries = [i.date for i in Measurement.objects.filter(category=category)]
+    existing_days = {
+        timezone.localtime(date, timezone=tz).date()
+        for date in Measurement.objects.filter(category=category).values_list('date', flat=True)
+    }
 
     new_entries = []
     for i in range(nr_entries):
         creation_date = timezone.now() - datetime.timedelta(days=i)
-        if creation_date not in existing_entries:
+        if timezone.localtime(creation_date, timezone=tz).date() not in existing_days:
             new_entries.append(
                 Measurement(
                     category=category,

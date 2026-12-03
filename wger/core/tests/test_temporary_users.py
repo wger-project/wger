@@ -159,8 +159,7 @@ class DemoUserTestCase(WgerTestCase):
 
     def test_demo_data_body_weight(self):
         """
-        Tests that the helper function that creates demo data does not filter out
-        existing dates for the weight entries
+        The demo data skips the days that already have a weight entry
         """
         self.client.get(reverse('core:dashboard'))
         self.assertEqual(self.count_temp_users(), 2)
@@ -180,7 +179,7 @@ class DemoUserTestCase(WgerTestCase):
         create_demo_entries(user)
 
         # Body weight
-        self.assertEqual(Measurement.body_weight_for(user).count(), 44)
+        self.assertEqual(Measurement.body_weight_for(user).count(), 40)
 
     def test_demo_user(self):
         """

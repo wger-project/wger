@@ -51,6 +51,14 @@ class CheckGalleryImagesCommandTestCase(WgerTestCase):
         self.assertEqual(checked, set(Image.objects.values_list('pk', flat=True)))
         self.assertIn(f'Valid images: {Image.objects.count()}', output)
 
+    def test_verbose_lists_the_valid_images(self, mock_validate):
+        """Valid images are only listed with --verbose"""
+        mock_validate.return_value = VALID
+        image = Image.objects.first()
+
+        self.assertNotIn(f'✓ Image {image.id}', self.run_command())
+        self.assertIn(f'✓ Image {image.id}: Valid image', self.run_command('--verbose'))
+
     def test_user_id_limits_the_images(self, mock_validate):
         """--user-id only validates that user's images"""
         mock_validate.return_value = VALID

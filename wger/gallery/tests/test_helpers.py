@@ -15,6 +15,7 @@
 import os
 import tempfile
 from io import BytesIO
+from unittest import skipUnless
 
 # Django
 from django.core.files.base import ContentFile
@@ -29,7 +30,10 @@ from django.test import (
 from django.utils._os import safe_join
 
 # Third Party
-from PIL import Image
+from PIL import (
+    Image,
+    features,
+)
 
 # wger
 from wger.gallery.helpers import validate_gallery_image
@@ -100,6 +104,15 @@ class ValidateGalleryImageTestCase(SimpleTestCase):
     def test_animated_webp(self):
         """An animated WEBP is reported as animated"""
         self.assert_issue(self.save_image('a.webp', 'WEBP', frames=2), 'animated')
+
+    def test_animated_png(self):
+        """An animated PNG is reported as animated, like on upload"""
+        self.assert_issue(self.save_image('a.png', 'PNG', frames=2), 'animated')
+
+    @skipUnless(features.check('avif'), 'Pillow was built without AVIF support')
+    def test_avif_is_valid(self):
+        """A static AVIF passes, like on upload"""
+        self.assert_issue(self.save_image('a.avif', 'AVIF'), None)
 
     def test_unsupported_format(self):
         """A readable image in another format (GIF) is reported as invalid format"""

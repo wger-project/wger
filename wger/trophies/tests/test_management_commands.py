@@ -96,6 +96,11 @@ class EvaluateTrophiesCommandTestCase(WgerTestCase):
         with self.assertRaises(CommandError):
             self.run_command()
 
+    def test_force_reevaluate_is_not_offered(self):
+        """--force-reevaluate is not an option of the command"""
+        with self.assertRaisesMessage(CommandError, 'unrecognized arguments: --force-reevaluate'):
+            self.run_command('--all', '--force-reevaluate')
+
     def test_unknown_user_and_trophy_are_refused(self):
         """An unknown username or trophy ID is an error"""
         with self.assertRaisesMessage(CommandError, 'does not exist'):

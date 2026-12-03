@@ -91,6 +91,7 @@ class Command(BaseCommand):
         dry_run = options['dry_run']
         delete_invalid = options['delete_invalid']
         user_id = options['user_id']
+        verbose = options['verbose']
 
         if delete_invalid and dry_run:
             self.stdout.write(self.style.ERROR('Cannot use --delete-invalid with --dry-run'))
@@ -125,6 +126,8 @@ class Command(BaseCommand):
 
                 if result['valid']:
                     valid_count += 1
+                    if verbose:
+                        self.stdout.write(f'✓ Image {gallery_image.id}: {result["message"]}')
 
                 else:
                     invalid_count += 1

@@ -21,6 +21,7 @@ from unittest import mock
 # Django
 from django.contrib.auth.models import User
 from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.utils import timezone
 
 # wger
@@ -188,6 +189,31 @@ class BodyWeightGeneratorTestCase(WgerTestCase):
         today = timezone.now().date()
         self.assertEqual(dates, [today - datetime.timedelta(days=i) for i in range(5)])
 
+    def test_days_with_an_entry_are_skipped(self):
+        """A day of the user's time zone that has an entry, at any time, gets no second one"""
+        Measurement.objects.all().delete()
+        user = User.objects.get(pk=1)
+        user.userprofile.time_zone = 'America/New_York'
+        user.userprofile.save()
+        tz = user.userprofile.zone_info
+        # Still the 9th in New York, the day before is the start of daylight saving time
+        now = datetime.datetime(2026, 3, 10, 3, 0, tzinfo=datetime.UTC)
+        category = Category.get_or_create_body_weight(user, unit='kg')
+        Measurement.objects.create(
+            category=category,
+            value=70,
+            date=datetime.datetime(2026, 3, 8, 23, 30, tzinfo=tz),
+        )
+
+        with mock.patch('wger.measurements.generators.timezone.now', return_value=now):
+            entries = generate_body_weight(user, 5)
+
+        self.assertEqual(
+            [timezone.localtime(e.date, tz).date() for e in entries],
+            [datetime.date(2026, 3, d) for d in (9, 7, 6, 5)],
+        )
+        self.assertEqual(Measurement.body_weight_for(user).count(), 5)
+
 
 class MeasurementGeneratorCommandTestCase(WgerTestCase):
     """
@@ -242,6 +268,42 @@ class MeasurementGeneratorCommandTestCase(WgerTestCase):
             mock_generate.call_args_list,
             [mock.call(user, 40, None) for user in User.objects.all()],
         )
+
+    def test_measurements_for_one_category(self):
+        """With a category ID only that category is filled, for its owner"""
+        category = Category.objects.filter(user__isnull=False).first()
+
+        with mock.patch.object(self.measurements_module, 'generate_measurements') as mock_generate:
+            call_command(
+                'dummy-generator-measurements',
+                '--nr-measurements',
+                5,
+                '--category-id',
+                str(category.pk),
+                stdout=StringIO(),
+            )
+
+        mock_generate.assert_called_once_with(category.user, 5, [category])
+
+    def test_category_of_another_user_is_refused(self):
+        """A category that does not belong to the given user is an error"""
+        category = Category.objects.filter(user__isnull=False).first()
+        other = User.objects.exclude(pk=category.user_id).first()
+
+        with (
+            mock.patch.object(self.measurements_module, 'generate_measurements') as mock_generate,
+            self.assertRaisesMessage(CommandError, 'another user'),
+        ):
+            call_command(
+                'dummy-generator-measurements',
+                '--category-id',
+                str(category.pk),
+                '--user-id',
+                other.pk,
+                stdout=StringIO(),
+            )
+
+        mock_generate.assert_not_called()
 
     def test_body_weight_for_one_user(self):
         """The number of entries is passed on for the given user"""
