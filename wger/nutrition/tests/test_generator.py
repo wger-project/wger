@@ -17,7 +17,10 @@ from django.core.management import call_command
 
 # wger
 from wger.core.tests.base_testcase import WgerTestCase
-from wger.nutrition.models import NutritionPlan
+from wger.nutrition.models import (
+    LogItem,
+    NutritionPlan,
+)
 
 
 class NutritionalPlansGeneratorTestCase(WgerTestCase):
@@ -26,7 +29,19 @@ class NutritionalPlansGeneratorTestCase(WgerTestCase):
         NutritionPlan.objects.all().delete()
 
         # Act
-        call_command('dummy-generator-nutrition', '--plans', 10)
+        call_command(
+            'dummy-generator-nutrition',
+            '--plans',
+            10,
+            '--user-id',
+            1,
+            '--diary-dates',
+            2,
+            '--diary-entries',
+            3,
+        )
 
         # Assert
         self.assertEqual(NutritionPlan.objects.filter(user_id=1).count(), 10)
+        self.assertEqual(NutritionPlan.objects.exclude(user_id=1).count(), 0)
+        self.assertEqual(LogItem.objects.filter(plan__user_id=1).count(), 10 * 2 * 3)
