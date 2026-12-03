@@ -22,6 +22,9 @@ from django.test import (
     override_settings,
 )
 
+# Third Party
+from easy_thumbnails.files import get_thumbnailer
+
 # wger
 from wger.core.thumbnails import (
     allowed_signatures,
@@ -38,6 +41,7 @@ ALIASES = {
     '': {
         'small': {'size': (200, 200)},
         'cropped': {'size': (100, 100), 'quality': 90, 'crop': 'smart'},
+        'plain_crop': {'size': (150, 150), 'crop': True},
     }
 }
 
@@ -71,6 +75,7 @@ class ThumbnailSignatureTestCase(SimpleTestCase):
             'gallery/1/photo.jpg.200x200_q85.jpg': (200, 200, 85, None),
             'photo.png.200x200.png': (200, 200, None, None),
             'photo.jpg.100x100_q90_crop-smart.jpg': (100, 100, 90, 'smart'),
+            'photo.jpg.150x150_q85_crop.jpg': (150, 150, 85, True),
         }
         for name, expected in cases.items():
             with self.subTest(name=name):
@@ -81,12 +86,12 @@ class ThumbnailSignatureTestCase(SimpleTestCase):
         """Every alias gives one signature, quality defaults to 85"""
         self.assertEqual(
             allowed_signatures(),
-            {(200, 200, 85, None), (100, 100, 90, 'smart')},
+            {(200, 200, 85, None), (100, 100, 90, 'smart'), (150, 150, 85, True)},
         )
 
     def test_is_allowed(self):
         """Size, crop and a given quality have to match an allowed signature"""
-        allowed = {(200, 200, 85, None), (100, 100, 90, 'smart')}
+        allowed = {(200, 200, 85, None), (100, 100, 90, 'smart'), (150, 150, 85, True)}
         cases = {
             (200, 200, 85, None): True,
             (200, 200, None, None): True,
@@ -95,6 +100,9 @@ class ThumbnailSignatureTestCase(SimpleTestCase):
             (400, 400, 85, None): False,
             (200, 200, 85, 'smart'): False,
             (100, 100, 90, None): False,
+            (150, 150, 85, True): True,
+            (150, 150, 85, None): False,
+            (200, 200, 85, True): False,
         }
         for sig, expected in cases.items():
             with self.subTest(sig=sig):
@@ -104,6 +112,7 @@ class ThumbnailSignatureTestCase(SimpleTestCase):
         """The crop is only shown when set"""
         self.assertEqual(format_signature((200, 200, 85, None)), '200x200_q85')
         self.assertEqual(format_signature((100, 100, 90, 'smart')), '100x100_q90_crop-smart')
+        self.assertEqual(format_signature((150, 150, 85, True)), '150x150_q85_crop')
 
 
 class PruneThumbnailsTestCase(SimpleTestCase):
@@ -148,6 +157,19 @@ class PruneThumbnailsTestCase(SimpleTestCase):
             set(walk_storage('')),
             {'gallery/1/photo.jpg', 'gallery/1/photo.jpg.200x200_q85.jpg'},
         )
+
+    def test_thumbnails_of_configured_aliases_are_kept(self):
+        """Thumbnails easy-thumbnails names for the configured aliases are never deleted"""
+        thumbnailer = get_thumbnailer('gallery/2/photo.jpg')
+        names = {thumbnailer.get_thumbnail_name(opts) for opts in ALIASES[''].values()}
+        for name in names:
+            default_storage.save(name, ContentFile(b'current'))
+
+        result = prune_thumbnails('gallery/2', delete=True)
+
+        self.assertEqual(result.removed_count, 0)
+        self.assertEqual(result.kept_count, len(ALIASES['']))
+        self.assertEqual(set(walk_storage('gallery/2')), names)
 
     def test_start_path(self):
         """Only files below the start path are pruned"""

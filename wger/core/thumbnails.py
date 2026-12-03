@@ -28,7 +28,8 @@ from django.conf import settings
 from django.core.files.storage import default_storage
 
 
-ThumbnailSignature = tuple[int, int, int | None, str | None]
+# (width, height, quality, crop), crop is None, True for a plain crop or the crop method
+ThumbnailSignature = tuple[int, int, int | None, bool | str | None]
 
 
 # easy-thumbnails default filename pattern:
@@ -37,7 +38,7 @@ ThumbnailSignature = tuple[int, int, int | None, str | None]
 THUMBNAIL_SUFFIX_RE = re.compile(
     r'\.(?P<width>\d+)x(?P<height>\d+)'
     r'(?:_q(?P<quality>\d+))?'
-    r'(?:_crop(?:-(?P<crop>[\w-]+))?)?'
+    r'(?:(?P<crop_flag>_crop)(?:-(?P<crop>[\w-]+))?)?'
     r'\.[A-Za-z0-9]+$'
 )
 
@@ -72,14 +73,15 @@ def allowed_signatures() -> set[ThumbnailSignature]:
     """
     Build the set of (width, height, quality, crop) tuples produced by the
     currently configured aliases. `quality` defaults to 85 in
-    easy-thumbnails; `crop` is None unless explicitly set.
+    easy-thumbnails; `crop` is None unless explicitly set, `crop=True` is
+    written as a plain `_crop` into the file name.
     """
     allowed = set()
     for alias_opts in settings.THUMBNAIL_ALIASES.get('', {}).values():
         width, height = alias_opts['size']
         quality = alias_opts.get('quality', 85)
         crop = alias_opts.get('crop')
-        crop_key = str(crop) if crop else None
+        crop_key = True if crop is True else str(crop) if crop else None
         allowed.add((width, height, quality, crop_key))
     return allowed
 
@@ -95,7 +97,7 @@ def parse_signature(name: str) -> Optional[ThumbnailSignature]:
         int(match.group('width')),
         int(match.group('height')),
         int(match.group('quality')) if match.group('quality') else None,
-        match.group('crop'),  # None for uncropped
+        match.group('crop') or (True if match.group('crop_flag') else None),
     )
 
 
@@ -116,7 +118,9 @@ def is_allowed(sig: ThumbnailSignature, allowed: set[ThumbnailSignature]) -> boo
 def format_signature(sig: ThumbnailSignature) -> str:
     w, h, q, c = sig
     s = f'{w}x{h}_q{q}'
-    if c:
+    if c is True:
+        s += '_crop'
+    elif c:
         s += f'_crop-{c}'
     return s
 
