@@ -72,3 +72,34 @@ class UserTrophyTasksTestCase(WgerTestCase):
             with self.subTest(task=task.name):
                 with self.assertLogs('wger.trophies.tasks', 'ERROR'):
                     task(self.user.id)
+
+
+class AllUsersTasksTestCase(WgerTestCase):
+    """
+    Tests that the all-users tasks hand the active users to the service loops
+    """
+
+    @mock.patch(
+        'wger.trophies.tasks.TrophyService.evaluate_trophies_for_users',
+        return_value={'users_processed': 0, 'trophies_awarded': 0},
+    )
+    @mock.patch('wger.trophies.tasks.TrophyService.get_active_users')
+    def test_evaluate_all_users_trophies_task(self, get_active_users, evaluate_for_users):
+        """The task evaluates the trophies of the active users"""
+        tasks.evaluate_all_users_trophies_task()
+        evaluate_for_users.assert_called_once_with(get_active_users.return_value)
+
+    @mock.patch('wger.trophies.tasks.UserStatisticsService.update_statistics_for_users')
+    @mock.patch('wger.trophies.tasks.TrophyService.get_active_users')
+    def test_recalculate_all_statistics_task(self, get_active_users, update_for_users):
+        """The task recalculates the active users and logs how many worked"""
+        users = list(User.objects.order_by('pk')[:3])
+        update_for_users.return_value = iter(
+            [(users[0], None), (users[1], RuntimeError('boom')), (users[2], None)]
+        )
+
+        with mock.patch.object(tasks.logger, 'info') as info:
+            tasks.recalculate_all_statistics_task()
+
+        update_for_users.assert_called_once_with(get_active_users.return_value)
+        self.assertIn('processed 2 users', info.call_args.args[0])
