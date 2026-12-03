@@ -13,25 +13,17 @@
 # You should have received a copy of the GNU Affero General Public License
 
 # Standard Library
-import json
 import logging
 import os
-from gzip import GzipFile
-from json import JSONDecodeError
-
-# Django
-from django.db.models import Count
-
-# Third Party
-from tqdm import tqdm
 
 # wger
 from wger.nutrition.consts import OFF_FULL_DUMP_URL
-from wger.nutrition.management.products import ImportProductCommand
-from wger.nutrition.models import (
-    Ingredient,
-    Source,
+from wger.nutrition.dumps import (
+    find_missing_ingredients,
+    local_off_ingredients,
+    scan_off_dump_codes,
 )
+from wger.nutrition.management.products import ImportProductCommand
 
 
 logger = logging.getLogger(__name__)
@@ -71,39 +63,11 @@ class Command(ImportProductCommand):
             ),
         )
 
-    def _scan_dump_for_codes(self, file_path: str) -> tuple[set[str], int]:
-        """
-        Collect every product code from the database dump
-
-        Returns (codes, parse_errors)
-        """
-        self.stdout.write('Reading dump and collecting product codes...')
-        off_codes: set[str] = set()
-        parse_errors = 0
-        with GzipFile(file_path, 'rb') as gzid:
-            for line in tqdm(gzid, unit=' lines', unit_scale=True, desc='Scanning dump'):
-                try:
-                    product = json.loads(line)
-                except JSONDecodeError:
-                    parse_errors += 1
-                    continue
-                code = product.get('code')
-                if code is not None:
-                    off_codes.add(str(code))
-
-        self.stdout.write(f' - {len(off_codes)} distinct codes in the dump')
-        if parse_errors:
-            self.stdout.write(f' - {parse_errors} lines could not be parsed')
-        return off_codes, parse_errors
-
     def handle(self, **options):
         self.stdout.write('Scanning Open Food Facts DB dump for deleted products')
 
         # Fetch local OFF entries
-        off_qs = Ingredient.objects.filter(
-            source_name=Source.OPEN_FOOD_FACTS.value,
-            remote_id__isnull=False,
-        ).exclude(remote_id='')
+        off_qs = local_off_ingredients()
         local_count = off_qs.count()
         self.stdout.write(f' - {local_count} local OFF ingredient')
 
@@ -113,44 +77,24 @@ class Command(ImportProductCommand):
         self.download_file(OFF_FULL_DUMP_URL, file_path)
 
         # Process
-        off_count, parse_errors = self._scan_dump_for_codes(file_path)
+        self.stdout.write('Reading dump and collecting product codes...')
+        off_codes, parse_errors = scan_off_dump_codes(file_path)
+        self.stdout.write(f' - {len(off_codes)} distinct codes in the dump')
+        if parse_errors:
+            self.stdout.write(f' - {parse_errors} lines could not be parsed')
         if tmp_folder:
             self.stdout.write(f'Removing temporary folder {download_folder}')
             tmp_folder.cleanup()
 
-        self.stdout.write('Loading local OFF remote_ids...')
-        local_remote_ids = set(
-            off_qs.values_list('remote_id', flat=True).iterator(chunk_size=50_000)
-        )
-        self.stdout.write(f' - {len(local_remote_ids)} local remote_ids loaded')
-        missing_ids = local_remote_ids - off_count
-        self.stdout.write(f' - {len(missing_ids)} not found in the dump')
-
-        # Fetch details only for the (hopefully small) set of missing ones
-        missing_qs = (
-            off_qs.filter(remote_id__in=missing_ids)
-            .annotate(
-                meal_item_count=Count('mealitem', distinct=True),
-                log_item_count=Count('logitem', distinct=True),
-            )
-            .order_by('pk')
-        )
-
-        in_use = 0
-        orphaned = 0
-        for ingredient in missing_qs.iterator():
-            if ingredient.meal_item_count or ingredient.log_item_count:
-                in_use += 1
-            else:
-                orphaned += 1
+        missing = find_missing_ingredients(off_qs, off_codes)
 
         self.stdout.write('')
         self.stdout.write('Summary')
         self.stdout.write(f'* ingredients in local db: {local_count}')
-        self.stdout.write(f'* ingredients in OFF db: {len(off_count)}')
-        self.stdout.write(f'* missing (total): {len(missing_ids)}')
-        self.stdout.write(f'* missing (orphaned): {orphaned}')
-        self.stdout.write(f'* missing (in use): {in_use}')
+        self.stdout.write(f'* ingredients in OFF db: {len(off_codes)}')
+        self.stdout.write(f'* missing (total): {missing.total}')
+        self.stdout.write(f'* missing (orphaned): {missing.orphaned}')
+        self.stdout.write(f'* missing (in use): {missing.in_use}')
         self.stdout.write(f'* parse errors: {parse_errors}')
 
         self.stdout.write(self.style.SUCCESS('Finished!'))

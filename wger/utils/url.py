@@ -26,6 +26,8 @@ from urllib.parse import (
 
 # Django
 from django.conf import settings
+from django.contrib.sites.models import Site
+from django.core.validators import URLValidator
 from django.http import HttpRequest
 
 
@@ -80,3 +82,20 @@ def make_absolute_url(path: Optional[str], request: Optional[HttpRequest] = None
         return urljoin(site_url, path)
 
     return path
+
+
+def update_site_from_url(url: str) -> str:
+    """
+    Set the domain and name of the current site from a full URL, e.g. for
+    the links in password reset emails. Returns the domain.
+
+    Raises ValidationError if the URL is not valid.
+    """
+    URLValidator()(url)
+
+    domain = urlparse(url).netloc
+    site = Site.objects.get_current()
+    site.domain = domain
+    site.name = url
+    site.save()
+    return domain

@@ -13,6 +13,8 @@
 # You should have received a copy of the GNU Affero General Public License
 
 # Standard Library
+import os
+import tempfile
 from importlib import import_module
 from io import StringIO
 from unittest import mock
@@ -26,6 +28,15 @@ from django.test import (
     SimpleTestCase,
     override_settings,
 )
+
+# wger
+from wger.core.tests.base_testcase import WgerTestCase
+from wger.nutrition.consts import (
+    OFF_FULL_DUMP_URL,
+    SyncMode,
+)
+from wger.nutrition.dumps import MissingIngredients
+from wger.nutrition.management.products import ImportProductCommand
 
 
 class DownloadIngredientImagesCommandTestCase(SimpleTestCase):
@@ -99,3 +110,116 @@ class SyncIngredientsAsyncCommandTestCase(SimpleTestCase):
                 call_command('sync-ingredients-async', stdout=StringIO())
 
         task.delay.assert_not_called()
+
+
+class ImportUsdaProductsCommandTestCase(WgerTestCase):
+    """
+    Tests the import-usda-products command
+    """
+
+    module = import_module('wger.nutrition.management.commands.import-usda-products')
+
+    def run_command(self, lines: list[str], *args) -> tuple[dict, str]:
+        """Runs the command on a dataset with the given lines, nothing is downloaded"""
+        mocks = {}
+        out = StringIO()
+        with tempfile.TemporaryDirectory() as folder:
+            dataset = os.path.join(folder, 'foods.json')
+            with open(dataset, 'w') as f:
+                f.writelines(lines)
+
+            with (
+                mock.patch.object(ImportProductCommand, 'download_file') as mocks['download'],
+                mock.patch.object(
+                    ImportProductCommand, 'process_ingredient', autospec=True
+                ) as mocks['process'],
+                mock.patch.object(self.module, 'extract_first_file') as mocks['extract'],
+                mock.patch.object(self.module, 'extract_info_from_usda') as mocks['info'],
+            ):
+                mocks['extract'].return_value = (dataset, True)
+                mocks['info'].side_effect = self.extract_info
+                call_command('import-usda-products', '--folder', folder, *args, stdout=out)
+                mocks['folder'] = folder
+        return mocks, out.getvalue()
+
+    @staticmethod
+    def extract_info(data: dict, language_id: int):
+        if 'broken' in data:
+            raise KeyError('description')
+        return f'ingredient {data["fdcId"]}'
+
+    def test_dataset_is_downloaded_and_extracted(self):
+        """The dataset URL is built from --dataset and the archive extracted in the folder"""
+        mocks, _ = self.run_command([], '--dataset', 'foods.zip')
+
+        zip_path = os.path.join(mocks['folder'], 'foods.zip')
+        mocks['download'].assert_called_once_with(
+            'https://fdc.nal.usda.gov/fdc-datasets/foods.zip', zip_path
+        )
+        mocks['extract'].assert_called_once_with(zip_path, mocks['folder'])
+
+    def test_products_are_processed(self):
+        """Every product line is processed, broken ones are skipped"""
+        lines = [
+            '{"BrandedFoods": [\n',
+            '{"fdcId": 1},\n',
+            '{"fdcId": \n',
+            '{"broken": true},\n',
+            '{"fdcId": 2}\n',
+            '}\n',
+        ]
+
+        mocks, output = self.run_command(lines)
+
+        processed = [call.args[1] for call in mocks['process'].call_args_list]
+        self.assertEqual(processed, ['ingredient 1', 'ingredient 2'])
+        self.assertIn('Error while decoding JSON', output)
+        self.assertIn("'skipped': 1", output)
+
+    def test_modes(self):
+        """The default mode is update, --set-mode insert switches to insert"""
+        for args, mode in (((), SyncMode.UPDATE), (('--set-mode', 'insert'), SyncMode.INSERT)):
+            with self.subTest(mode=mode):
+                mocks, _ = self.run_command(['{"fdcId": 1}\n'], *args)
+
+                self.assertEqual(mocks['process'].call_args.args[0].mode, mode)
+
+
+class FindDeletedOffProductsCommandTestCase(SimpleTestCase):
+    """
+    Tests the find-deleted-off-products command
+    """
+
+    module = import_module('wger.nutrition.management.commands.find-deleted-off-products')
+
+    def test_dump_is_scanned_and_compared(self):
+        """The dump in the folder is scanned and its codes compared with the local ingredients"""
+        out = StringIO()
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            mock.patch.object(ImportProductCommand, 'download_file') as mock_download,
+            mock.patch.object(self.module, 'local_off_ingredients') as mock_local,
+            mock.patch.object(self.module, 'scan_off_dump_codes') as mock_scan,
+            mock.patch.object(self.module, 'find_missing_ingredients') as mock_missing,
+        ):
+            mock_local.return_value.count.return_value = 7
+            mock_scan.return_value = ({'1', '2'}, 3)
+            mock_missing.return_value = MissingIngredients(total=4, orphaned=1, in_use=3)
+
+            call_command('find-deleted-off-products', '--folder', folder, stdout=out)
+
+            dump_path = os.path.join(folder, os.path.basename(OFF_FULL_DUMP_URL))
+            mock_download.assert_called_once_with(OFF_FULL_DUMP_URL, dump_path)
+            mock_scan.assert_called_once_with(dump_path)
+            mock_missing.assert_called_once_with(mock_local.return_value, {'1', '2'})
+
+        output = out.getvalue()
+        for line in (
+            '* ingredients in local db: 7',
+            '* ingredients in OFF db: 2',
+            '* missing (total): 4',
+            '* missing (orphaned): 1',
+            '* missing (in use): 3',
+            '* parse errors: 3',
+        ):
+            self.assertIn(line, output)
