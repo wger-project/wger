@@ -17,6 +17,7 @@ import gzip
 import json
 import os
 import tempfile
+from io import StringIO
 from unittest import mock
 
 # Django
@@ -91,6 +92,43 @@ class ImportOffProductsTestCase(WgerTestCase):
 
         self.assertEqual(Ingredient.objects.count(), count_after_first)
         self.assertEqual(Ingredient.objects.get(remote_id='222').name, 'Second name')
+
+    def run_insert(self, count: int) -> str:
+        """Imports `count` new products in insert mode and returns the output"""
+        out = StringIO()
+        products = [off_product(f'90{i}', f'Inserted product {i}') for i in range(count)]
+        self.run_import(products, mode='insert', stdout=out)
+        return out.getvalue()
+
+    def test_insert_mode_saves_a_partly_filled_bucket(self):
+        """In insert mode, products that do not fill a bucket are saved at the end"""
+        count_before = Ingredient.objects.count()
+
+        output = self.run_insert(3)
+
+        self.assertEqual(Ingredient.objects.count(), count_before + 3)
+        self.assertIn("'new': 3", output)
+
+    @mock.patch.object(ImportProductCommand, 'bulk_size', 2)
+    def test_insert_mode_saves_full_and_partly_filled_buckets(self):
+        """Every product is saved and counted once, also across full buckets"""
+        count_before = Ingredient.objects.count()
+
+        output = self.run_insert(5)
+
+        self.assertEqual(Ingredient.objects.count(), count_before + 5)
+        self.assertIn("'new': 5", output)
+
+    def test_insert_mode_falls_back_to_single_saves(self):
+        """When the bulk insert fails, the products are saved one by one"""
+        count_before = Ingredient.objects.count()
+
+        with mock.patch.object(Ingredient.objects, 'bulk_create', side_effect=ValueError('bulk')):
+            output = self.run_insert(2)
+
+        self.assertEqual(Ingredient.objects.count(), count_before + 2)
+        self.assertIn('Error while saving the product bucket: bulk', output)
+        self.assertIn("'new': 2", output)
 
     def test_products_in_other_languages_are_skipped(self):
         count_before = Ingredient.objects.count()

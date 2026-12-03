@@ -48,7 +48,7 @@ class ImportProductCommand(BaseCommand):
     """
 
     mode = SyncMode.UPDATE
-    bulk_update_bucket: list[Ingredient] = []
+    bulk_update_bucket: list[Ingredient]
     bulk_size = 500
     counter: Counter
 
@@ -57,6 +57,7 @@ class ImportProductCommand(BaseCommand):
     def __init__(self, stdout=None, stderr=None, no_color=False, force_color=False):
         super().__init__(stdout, stderr, no_color, force_color)
         self.counter = Counter()
+        self.bulk_update_bucket = []
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -95,28 +96,8 @@ class ImportProductCommand(BaseCommand):
         ingredient_data.clean_name()
         if self.mode == SyncMode.INSERT:
             self.bulk_update_bucket.append(Ingredient(**ingredient_data.dict()))
-            if len(self.bulk_update_bucket) > self.bulk_size:
-                try:
-                    Ingredient.objects.bulk_create(self.bulk_update_bucket)
-                    self.stdout.write('***** Bulk adding products *****')
-                except Exception as e:
-                    self.stdout.write(
-                        '--> Error while saving the product bucket. Saving individually'
-                    )
-                    self.stdout.write(e)
-
-                    # Try saving the ingredients individually as most will be correct
-                    for ingredient in self.bulk_update_bucket:
-                        try:
-                            ingredient.save()
-
-                        # ¯\_(ツ)_/¯
-                        except Exception as e:
-                            self.stdout.write('--> Error while saving the product individually')
-                            self.stdout.write(e)
-
-                self.counter['new'] += self.bulk_size
-                self.bulk_update_bucket = []
+            if len(self.bulk_update_bucket) >= self.bulk_size:
+                self.save_bucket()
 
         # Update existing entries
         else:
@@ -141,6 +122,33 @@ class ImportProductCommand(BaseCommand):
                 self.stdout.write(f'--> Error while performing update_or_create: {e}')
                 self.stdout.write(repr(ingredient_data))
                 self.counter['error'] += 1
+
+    def save_bucket(self):
+        """
+        Insert the collected ingredients. Call it once more after the last
+        product, a partly filled bucket is only written here.
+        """
+        if not self.bulk_update_bucket:
+            return
+
+        try:
+            Ingredient.objects.bulk_create(self.bulk_update_bucket)
+            self.stdout.write('***** Bulk adding products *****')
+            self.counter['new'] += len(self.bulk_update_bucket)
+        except Exception as e:
+            self.stdout.write(f'--> Error while saving the product bucket: {e}')
+            self.stdout.write('--> Saving individually')
+
+            # Try saving the ingredients individually as most will be correct
+            for ingredient in self.bulk_update_bucket:
+                try:
+                    ingredient.save()
+                    self.counter['new'] += 1
+                except Exception as e:
+                    self.stdout.write(f'--> Error while saving the product individually: {e}')
+                    self.counter['error'] += 1
+
+        self.bulk_update_bucket = []
 
     def get_download_folder(self, folder: str) -> tuple[str, Optional[tempfile.TemporaryDirectory]]:
         if folder:

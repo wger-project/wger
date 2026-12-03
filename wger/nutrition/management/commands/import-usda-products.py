@@ -100,6 +100,7 @@ class Command(ImportProductCommand):
                     self.counter['skipped'] += 1
                 else:
                     self.process_ingredient(ingredient_data)
+        self.save_bucket()
 
         if tmp_folder:
             self.stdout.write(f'Removing temporary folder {download_folder}')

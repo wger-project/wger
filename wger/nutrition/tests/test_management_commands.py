@@ -133,6 +133,7 @@ class ImportUsdaProductsCommandTestCase(WgerTestCase):
                 mock.patch.object(
                     ImportProductCommand, 'process_ingredient', autospec=True
                 ) as mocks['process'],
+                mock.patch.object(ImportProductCommand, 'save_bucket') as mocks['save'],
                 mock.patch.object(self.module, 'extract_first_file') as mocks['extract'],
                 mock.patch.object(self.module, 'extract_info_from_usda') as mocks['info'],
             ):
@@ -159,7 +160,7 @@ class ImportUsdaProductsCommandTestCase(WgerTestCase):
         mocks['extract'].assert_called_once_with(zip_path, mocks['folder'])
 
     def test_products_are_processed(self):
-        """Every product line is processed, broken ones are skipped"""
+        """Every product line is processed, broken ones skipped, the last bucket saved"""
         lines = [
             '{"BrandedFoods": [\n',
             '{"fdcId": 1},\n',
@@ -173,6 +174,7 @@ class ImportUsdaProductsCommandTestCase(WgerTestCase):
 
         processed = [call.args[1] for call in mocks['process'].call_args_list]
         self.assertEqual(processed, ['ingredient 1', 'ingredient 2'])
+        mocks['save'].assert_called_once_with()
         self.assertIn('Error while decoding JSON', output)
         self.assertIn("'skipped': 1", output)
 
