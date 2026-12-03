@@ -19,11 +19,14 @@ import uuid
 
 # Django
 from django.contrib.auth.models import User
+from django.utils import timezone
 from django.utils.timezone import make_aware
 
 # wger
 from wger.exercises.models import Exercise
+from wger.gym.helpers import get_user_last_activity
 from wger.manager.consts import RIR_OPTIONS
+from wger.manager.helpers import reset_routine_cache
 from wger.manager.models import (
     Day,
     MaxRepetitionsConfig,
@@ -41,61 +44,79 @@ from wger.manager.models import (
     WorkoutSession,
 )
 from wger.manager.models.abstract_config import OperationChoices
+from wger.trophies.services.statistics import UserStatisticsService
+from wger.trophies.signals import _trigger_trophy_evaluation
 
 
 def generate_routines(user: User, nr_routines: int, exercises: list | None = None) -> list:
     """
     Creates routines with random days, exercises and set configs for a user
 
+    The routines follow each other without overlap: the first one is the current one,
+    started up to six weeks ago, each further one ends the day before the previous starts.
     Pass the exercises when calling this for many users, to load them only once.
+    The parts below the routine are bulk-created without save signals: they are new,
+    so there is no cache to reset.
     """
     if exercises is None:
         exercises = list(Exercise.objects.all())
+    repetition_rounding = user.userprofile.repetitions_rounding
 
     routines = []
+    days = []
+    duration = datetime.timedelta(weeks=6)
+    start_date = datetime.date.today() - datetime.timedelta(days=random.randint(0, 41))
     for _ in range(nr_routines):
         uid = str(uuid.uuid4()).split('-')
-        start_date = datetime.date.today() - datetime.timedelta(days=random.randint(0, 100))
 
         routine = Routine(
             user=user,
             name=f'Dummy routine - {uid[0]}',
             start=start_date,
-            end=start_date + datetime.timedelta(weeks=6),
+            end=start_date + duration,
             fit_in_week=True,
         )
         routine.save()
         routines.append(routine)
+        start_date -= duration + datetime.timedelta(days=1)
 
-        day_list = []
         for i in range(random.randint(2, 5)):
             uid = str(uuid.uuid4()).split('-')
-            day = Day(routine=routine, name=f'Dummy day - {uid[0]}', order=i)
-            day.save()
-            day_list.append(day)
+            days.append(Day(routine=routine, name=f'Dummy day - {uid[0]}', order=i))
+    Day.objects.bulk_create(days)
 
-        for day in day_list:
-            order = 1
-            for exercise in random.choices(exercises, k=random.randint(3, 6)):
-                slot = Slot(day=day, order=order)
-                slot.save()
-                order += 1
+    slots = []
+    slot_exercises = []
+    for day in days:
+        for order, exercise in enumerate(random.choices(exercises, k=random.randint(3, 6)), 1):
+            slots.append(Slot(day=day, order=order))
+            slot_exercises.append(exercise)
+    Slot.objects.bulk_create(slots)
 
-                slot_entry = SlotEntry(
-                    exercise=exercise,
-                    order=order,
-                    slot=slot,
-                    weight_rounding=2.5,
-                )
-                slot_entry.save()
-                _generate_configs(slot_entry)
+    slot_entries = SlotEntry.objects.bulk_create(
+        SlotEntry(
+            exercise=exercise,
+            order=slot.order + 1,
+            slot=slot,
+            repetition_rounding=repetition_rounding,
+            weight_rounding=2.5,
+        )
+        for slot, exercise in zip(slots, slot_exercises)
+    )
+
+    configs = {}
+    for slot_entry in slot_entries:
+        for config in _random_configs(slot_entry):
+            configs.setdefault(type(config), []).append(config)
+    for config_class, objects in configs.items():
+        config_class.objects.bulk_create(objects)
 
     return routines
 
 
-def _generate_configs(slot_entry: SlotEntry):
+def _random_configs(slot_entry: SlotEntry) -> list:
     """
-    Adds random set, repetition, weight, RiR and rest configs to a slot entry
+    Returns random set, repetition, weight, RiR and rest configs for a slot entry
     """
     reps = random.choice([1, 3, 5, 8, 10, 12, 15])
     sets = random.randint(2, 4)
@@ -103,48 +124,69 @@ def _generate_configs(slot_entry: SlotEntry):
     rest = random.choice(range(100, 201, 10))
     rir = random.choice(RIR_OPTIONS)
 
-    def save_config(config_class, value):
-        config_class(
-            slot_entry=slot_entry,
-            value=value,
-            iteration=1,
-            operation=OperationChoices.REPLACE,
-        ).save()
+    configs = []
+
+    def add(config_class, value):
+        configs.append(
+            config_class(
+                slot_entry=slot_entry,
+                value=value,
+                iteration=1,
+                operation=OperationChoices.REPLACE,
+            )
+        )
 
     if random.random() < 0.9:
-        save_config(SetsConfig, sets)
+        add(SetsConfig, sets)
         if random.random() < 0.3:
-            save_config(MaxSetsConfig, sets + random.randint(1, 3))
+            add(MaxSetsConfig, sets + random.randint(1, 3))
 
     if random.random() < 0.8:
-        save_config(RepetitionsConfig, reps)
+        add(RepetitionsConfig, reps)
         if random.random() < 0.3:
-            save_config(MaxRepetitionsConfig, reps + random.randint(1, 3))
+            add(MaxRepetitionsConfig, reps + random.randint(1, 3))
 
     if random.random() < 0.8:
-        save_config(WeightConfig, weight)
+        add(WeightConfig, weight)
         if random.random() < 0.3:
-            save_config(MaxWeightConfig, weight + random.randint(1, 5))
+            add(MaxWeightConfig, weight + random.randint(1, 5))
 
     if random.random() < 0.3 and rir:
-        save_config(RiRConfig, rir)
+        add(RiRConfig, rir)
 
     if random.random() < 0.3:
-        save_config(RestConfig, rest)
+        add(RestConfig, rest)
+
+    return configs
 
 
-def generate_workout_diary(user: User) -> list:
+def generate_workout_diary(user: User, weeks: int | None = None) -> list:
     """
-    Creates sessions and logs for every planned set of the user's routines
+    Creates sessions and logs for every planned set of the user's routines up to today
 
-    The logged values vary randomly around the planned ones.
+    With weeks, only the days of the last weeks are logged.
+
+    The logged values vary randomly around the planned ones. Sessions and logs are
+    bulk-created, the work of their save signals (caches, statistics, trophies) is
+    done once at the end.
     """
+    today = timezone.localdate(timezone=user.userprofile.zone_info)
+    first_day = today - datetime.timedelta(weeks=weeks) if weeks else datetime.date.min
+    routines = list(Routine.objects.filter(user=user))
+    new_sessions = []
     logs = []
-    for routine in Routine.objects.filter(user=user):
+    for routine in routines:
+        if routine.end < first_day or routine.start > today:
+            continue
+        sessions = {
+            timezone.localtime(s.datetime_start).date(): s
+            for s in WorkoutSession.objects.filter(user=user, routine=routine)
+        }
+
         for day_data in routine.date_sequence:
-            aware_date = make_aware(datetime.datetime.combine(day_data.date, datetime.time()))
-            if day_data.day is None:
+            if day_data.day is None or not first_day <= day_data.date <= today:
                 continue
+            aware_date = make_aware(datetime.datetime.combine(day_data.date, datetime.time()))
 
             for slot_data in day_data.day.get_slots_gym_mode(day_data.iteration):
                 for exercise_id in slot_data.exercises:
@@ -170,34 +212,28 @@ def generate_workout_diary(user: User) -> list:
                             else random.randint(120, 180)
                         )
 
-                        datetime_start = make_aware(
-                            datetime.datetime.combine(
-                                day_data.date,
-                                datetime.time(
-                                    random.randint(8, 20),
-                                    random.randint(0, 59),
-                                    random.randint(0, 59),
-                                ),
-                            )
-                        )
-                        datetime_end = datetime_start + datetime.timedelta(
-                            hours=random.randint(1, 3),
-                            minutes=random.randint(0, 59),
-                            seconds=random.randint(0, 59),
-                        )
-
-                        session = WorkoutSession.objects.filter(
-                            user=user,
-                            routine=routine,
-                            datetime_start__date=day_data.date,
-                        ).first()
-
+                        session = sessions.get(day_data.date)
                         if not session:
-                            session = WorkoutSession.objects.create(
+                            datetime_start = make_aware(
+                                datetime.datetime.combine(
+                                    day_data.date,
+                                    datetime.time(
+                                        random.randint(8, 20),
+                                        random.randint(0, 59),
+                                        random.randint(0, 59),
+                                    ),
+                                )
+                            )
+                            session = WorkoutSession(
                                 user=user,
                                 routine=routine,
                                 datetime_start=datetime_start,
-                                datetime_end=datetime_end,
+                                datetime_end=datetime_start
+                                + datetime.timedelta(
+                                    hours=random.randint(1, 3),
+                                    minutes=random.randint(0, 59),
+                                    seconds=random.randint(0, 59),
+                                ),
                                 impression=random.choice(
                                     [
                                         WorkoutSession.IMPRESSION_GOOD,
@@ -206,6 +242,8 @@ def generate_workout_diary(user: User) -> list:
                                     ]
                                 ),
                             )
+                            sessions[day_data.date] = session
+                            new_sessions.append(session)
 
                         logs.append(
                             WorkoutLog(
@@ -229,4 +267,14 @@ def generate_workout_diary(user: User) -> list:
                             )
                         )
 
-    return WorkoutLog.objects.bulk_create(logs)
+    WorkoutSession.objects.bulk_create(new_sessions)
+    logs = WorkoutLog.objects.bulk_create(logs)
+
+    for routine in routines:
+        reset_routine_cache(routine, structure=False)
+    user.usercache.last_activity = get_user_last_activity(user)
+    user.usercache.save()
+    UserStatisticsService.update_statistics(user)
+    _trigger_trophy_evaluation(user.id)
+
+    return logs

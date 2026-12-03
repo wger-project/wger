@@ -45,6 +45,7 @@ from wger.measurements.models import (
     Measurement,
 )
 from wger.nutrition.models import (
+    LogItem,
     Meal,
     NutritionPlan,
 )
@@ -113,11 +114,17 @@ class DemoUserTestCase(WgerTestCase):
         # Routine
         self.assertEqual(Routine.objects.filter(user=user).count(), 4)
         self.assertGreater(Day.objects.filter(routine__user=user).count(), 5)
-        self.assertGreater(WorkoutLog.objects.filter(user=user).count(), 400)
+        logs = WorkoutLog.objects.filter(user=user)
+        self.assertTrue(logs.exists())
+        self.assertFalse(logs.filter(date__gt=timezone.now()).exists())
+        self.assertFalse(
+            logs.filter(date__lt=timezone.now() - datetime.timedelta(weeks=8, days=1)).exists()
+        )
 
         # Nutrition
         self.assertEqual(NutritionPlan.objects.filter(user=user).count(), 5)
         self.assertEqual(Meal.objects.filter(plan__user=user).count(), 20)
+        self.assertEqual(LogItem.objects.filter(plan__user=user).count(), 5 * 30 * 3)
 
         # Body weight
         self.assertEqual(Measurement.body_weight_for(user).count(), 40)

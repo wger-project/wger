@@ -63,8 +63,8 @@ def create_demo_entries(user):
     Creates some demo data for temporary users
     """
     generate_routines(user, 4)
-    generate_workout_diary(user)
+    generate_workout_diary(user, weeks=8)
     generate_body_weight(user, 40)
-    generate_nutrition_plans(user, 5)
+    generate_nutrition_plans(user, 5, nr_diary_entries=3)
     generate_measurement_categories(user, 4)
     generate_measurements(user, 10)
