@@ -156,14 +156,43 @@ class ApiGetTestCase:
             response = self.client.get(self.url)
             self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
-            # Logged in owner user
+            # Logged in owner user, only gets own objects
             self.authenticate()
-            response = self.client.get(self.url)
+            response = self.client.get(self.url, {'limit': 999})
             self.assertEqual(response.status_code, status.HTTP_200_OK)
+            ids = self.get_overview_ids(response)
+            objects = self.resource.objects.filter(pk__in=ids)
+            self.assertEqual(objects.count(), len(ids))
+            owner = User.objects.get(username=self.user_access)
+            owner_ids = set()
+            for obj in objects:
+                if self.is_shared_object(obj):
+                    continue
+                self.assertEqual(obj.get_owner_object().user, owner)
+                owner_ids.add(str(obj.pk))
+            self.assertTrue(owner_ids)
+
+            # Different logged in user, gets none of them
+            self.authenticate(self.user_fail)
+            response = self.client.get(self.url, {'limit': 999})
+            self.assertEqual(response.status_code, status.HTTP_200_OK)
+            self.assertFalse(owner_ids & self.get_overview_ids(response))
 
         else:
             response = self.client.get(self.url)
             self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def is_shared_object(self, obj) -> bool:
+        """Whether the overview shows this object to every user by design, e.g. public templates"""
+        return False
+
+    @staticmethod
+    def get_overview_ids(response) -> set:
+        """Returns the IDs of the objects in an overview response, as strings"""
+        results = response.data
+        if isinstance(results, dict):
+            results = results['results']
+        return {str(item['id']) for item in results}
 
     def test_get_overview_is_cached(self):
         """
