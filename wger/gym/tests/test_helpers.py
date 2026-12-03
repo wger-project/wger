@@ -11,6 +11,12 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU Affero General Public License
+# Django
+from django.contrib.auth.models import (
+    Permission,
+    User,
+)
+
 # wger
 from wger.core.tests.base_testcase import WgerTestCase
 from wger.gym.helpers import (
@@ -71,3 +77,17 @@ class CreateMissingGymConfigsTestCase(WgerTestCase):
 
         self.assertEqual(create_missing_gym_configs(), 0)
         self.assertFalse(GymUserConfig.objects.filter(user=user).exists())
+
+    def test_admins_without_gym_get_no_config(self):
+        """Superusers and global managers without a gym are skipped, the others processed"""
+        User.objects.create_superuser('super', 'super@example.com', 'x')
+        manager = User.objects.create_user('manager', 'manager@example.com', 'x')
+        manager.user_permissions.add(Permission.objects.get(codename='manage_gyms'))
+        member = GymUserConfig.objects.first().user
+        member.gymuserconfig.delete()
+
+        self.assertEqual(create_missing_gym_configs(), 1)
+
+        self.assertTrue(GymUserConfig.objects.filter(user=member).exists())
+        for username in ('super', 'manager'):
+            self.assertFalse(GymAdminConfig.objects.filter(user__username=username).exists())

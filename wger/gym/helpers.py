@@ -205,7 +205,8 @@ def get_permission_list(user):
 def create_missing_gym_configs() -> int:
     """
     Create the missing admin configs for gym admins and trainers and the
-    missing user configs for gym members. Returns the number created
+    missing user configs for gym members. Users without a gym are skipped.
+    Returns the number created
     """
     # wger
     from wger.gym.models import (
@@ -215,6 +216,10 @@ def create_missing_gym_configs() -> int:
 
     created = 0
     for user in User.objects.all():
+        # Configs belong to a gym, global admins (and superusers) often have none
+        if not user.userprofile.gym_id:
+            continue
+
         if is_any_gym_admin(user):
             try:
                 user.gymadminconfig
@@ -226,14 +231,13 @@ def create_missing_gym_configs() -> int:
                 created += 1
 
         else:
-            if user.userprofile.gym_id:
-                try:
-                    user.gymuserconfig
-                except ObjectDoesNotExist:
-                    config = GymUserConfig()
-                    config.user = user
-                    config.gym = user.userprofile.gym
-                    config.save()
-                    created += 1
+            try:
+                user.gymuserconfig
+            except ObjectDoesNotExist:
+                config = GymUserConfig()
+                config.user = user
+                config.gym = user.userprofile.gym
+                config.save()
+                created += 1
 
     return created
