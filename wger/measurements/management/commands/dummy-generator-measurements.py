@@ -20,6 +20,7 @@ import random
 # Django
 from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand
+from django.utils import timezone
 
 # wger
 from wger.measurements.models import (
@@ -79,12 +80,16 @@ class Command(BaseCommand):
             )
 
             self.stdout.write(f'- processing user {user.username}')
+            tz = user.userprofile.zone_info
+            today = timezone.localdate(timezone=tz)
 
             for category in categories:
                 base_value = random.randint(10, 100)
 
                 for i in range(options['nr_measurements']):
-                    date = datetime.date.today() - datetime.timedelta(days=2 * i)
+                    # Midnight of the day in the user's time zone
+                    day = today - datetime.timedelta(days=2 * i)
+                    date = datetime.datetime.combine(day, datetime.time.min, tzinfo=tz)
                     if Measurement.objects.filter(category=category, date=date).exists():
                         continue
 

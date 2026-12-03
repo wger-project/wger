@@ -12,7 +12,11 @@
 #
 # You should have received a copy of the GNU Affero General Public License
 
+# Standard Library
+import datetime
+
 # Django
+from django.contrib.auth.models import User
 from django.core.management import call_command
 
 # wger
@@ -57,6 +61,22 @@ class MeasurementGeneratorTestCase(WgerTestCase):
 
         # Assert
         self.assertEqual(Measurement.objects.filter(category__user_id=1).count(), 10)
+
+    def test_generator_entries_are_midnight_in_the_user_time_zone(self):
+        """Each entry is stored as the start of its day in the owner's time zone"""
+        Category.objects.all().delete()
+        user = User.objects.get(pk=1)
+        user.userprofile.time_zone = 'America/New_York'
+        user.userprofile.save()
+
+        call_command('dummy-generator-measurement-categories', '--nr-categories', 1)
+        call_command('dummy-generator-measurements', '--nr-measurements', 3, '--user-id', 1)
+
+        tz = user.userprofile.zone_info
+        entries = Measurement.objects.filter(category__user=user)
+        self.assertEqual(entries.count(), 3)
+        for entry in entries:
+            self.assertEqual(entry.date.astimezone(tz).time(), datetime.time.min)
 
     def test_generator_health_blood_pressure(self):
         """

@@ -72,12 +72,15 @@ jobs:
         if: matrix.python-version == 3.14
         env:
           COVERAGE_CORE: sysmon
+          PYTHONWARNINGS: error::RuntimeWarning
         run: |
           uv run coverage run ./manage.py test --parallel auto --shuffle --buffer
           uv run coverage lcov
 
       - name: Test the application
         if: matrix.python-version != 3.14
+        env:
+          PYTHONWARNINGS: error::RuntimeWarning
         run: |
           uv run ./manage.py test --parallel auto --shuffle --buffer
 
