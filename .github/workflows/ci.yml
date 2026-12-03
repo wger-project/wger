@@ -3,15 +3,24 @@ name: Continuous Integration
 on:
   push:
     branches: [ master, ]
-    paths:
+    paths: &ci-paths
       - '**.py'
+      - '**.tpl'
+      - '**/templates/**'
+      - '**/fixtures/*.json'
       - 'pyproject.toml'
+      - 'uv.lock'
+      - '.coveragerc'
+      - '.github/workflows/ci.yml'
   pull_request:
     # The branches below must be a subset of the branches above
     branches: [ master, ]
-    paths:
-      - '**.py'
-      - 'pyproject.toml'
+    paths: *ci-paths
+
+# A new push to a pull request cancels the run of the previous one
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   ci-job:
@@ -48,7 +57,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          uv sync --group dev --python ${{ matrix.python-version }}
+          uv sync --locked --group dev --python ${{ matrix.python-version }}
           mkdir /tmp/wger-test
 
       # Missing migrations, and two heads in one app (on a PR this runs on the merge commit)
@@ -64,13 +73,13 @@ jobs:
         env:
           COVERAGE_CORE: sysmon
         run: |
-          uv run coverage run ./manage.py test --parallel auto
+          uv run coverage run ./manage.py test --parallel auto --shuffle --buffer
           uv run coverage lcov
 
       - name: Test the application
         if: matrix.python-version != 3.14
         run: |
-          uv run ./manage.py test --parallel auto
+          uv run ./manage.py test --parallel auto --shuffle --buffer
 
       - name: Coveralls
         if: matrix.python-version == 3.14
