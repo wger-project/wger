@@ -163,6 +163,7 @@ class Command(ImportProductCommand):
         else:
             self.stdout.write(' - importing from mongo')
             self.import_mongo(languages)
+        self.save_bucket()
         self.stdout.write('')
 
         self.stdout.write(self.style.SUCCESS('Finished!'))

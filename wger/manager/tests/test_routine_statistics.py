@@ -50,7 +50,7 @@ class RoutineStatisticsTestCase(WgerTestCase):
         WorkoutLog(
             user_id=1,
             routine=self.routine,
-            date=datetime.date(2024, 2, 1),
+            date=datetime.datetime(2024, 2, 1, 12, tzinfo=datetime.timezone.utc),
             repetitions_unit_id=REP_UNIT_REPETITIONS,
             repetitions=5,
             weight_unit_id=WEIGHT_UNIT_KG,
@@ -63,7 +63,7 @@ class RoutineStatisticsTestCase(WgerTestCase):
         WorkoutLog(
             user_id=1,
             routine=self.routine,
-            date=datetime.date(2024, 2, 2),
+            date=datetime.datetime(2024, 2, 2, 12, tzinfo=datetime.timezone.utc),
             repetitions_unit_id=REP_UNIT_REPETITIONS,
             repetitions=1,
             weight_unit_id=WEIGHT_UNIT_KG,
@@ -76,7 +76,7 @@ class RoutineStatisticsTestCase(WgerTestCase):
         WorkoutLog(
             user_id=1,
             routine=self.routine,
-            date=datetime.date(2024, 2, 10),
+            date=datetime.datetime(2024, 2, 10, 12, tzinfo=datetime.timezone.utc),
             repetitions_unit_id=REP_UNIT_REPETITIONS,
             repetitions=1,
             weight_unit_id=WEIGHT_UNIT_KG,
@@ -89,7 +89,7 @@ class RoutineStatisticsTestCase(WgerTestCase):
         WorkoutLog(
             user_id=1,
             routine=self.routine,
-            date=datetime.date(2024, 2, 10),
+            date=datetime.datetime(2024, 2, 10, 12, tzinfo=datetime.timezone.utc),
             repetitions_unit_id=REP_UNIT_REPETITIONS,
             repetitions=1,
             weight_unit_id=WEIGHT_UNIT_LB,
@@ -308,7 +308,7 @@ class RoutineStatisticsTestCase(WgerTestCase):
         WorkoutLog(
             user_id=1,
             routine=self.routine,
-            date=datetime.date(2024, 2, 1),
+            date=datetime.datetime(2024, 2, 1, 12, tzinfo=datetime.timezone.utc),
             repetitions_unit_id=REP_UNIT_REPETITIONS,
             repetitions=40,
             weight_unit_id=WEIGHT_UNIT_KG,
@@ -371,7 +371,7 @@ class RoutineStatisticsTestCase(WgerTestCase):
         WorkoutLog(
             user_id=1,
             routine=self.routine,
-            date=datetime.date(2024, 2, 12),
+            date=datetime.datetime(2024, 2, 12, 12, tzinfo=datetime.timezone.utc),
             repetitions_unit_id=REP_UNIT_REPETITIONS,
             repetitions=5,
             weight_unit_id=WEIGHT_UNIT_KG,
@@ -387,7 +387,7 @@ class RoutineStatisticsTestCase(WgerTestCase):
         WorkoutLog(
             user_id=1,
             routine=self.routine,
-            date=datetime.date(2024, 2, 12),
+            date=datetime.datetime(2024, 2, 12, 12, tzinfo=datetime.timezone.utc),
             repetitions_unit_id=REP_UNIT_REPETITIONS,
             repetitions=None,
             weight_unit_id=WEIGHT_UNIT_KG,

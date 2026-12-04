@@ -572,3 +572,69 @@ class TrophyServiceTestCase(WgerTestCase):
         self.assertEqual(results['users_checked'], 1)
         # That user should earn the trophy
         self.assertEqual(results['trophies_awarded'], 1)
+
+
+class ServiceUserLoopTestCase(WgerTestCase):
+    """
+    Tests the selection of active users and the loops over many users
+    """
+
+    def setUp(self):
+        super().setUp()
+        User.objects.update(last_login=None)
+        self.active = User.objects.get(username='test')
+        self.inactive = User.objects.get(username='admin')
+        now = timezone.now()
+        self.active.last_login = now - datetime.timedelta(days=29)
+        self.active.save(update_fields=['last_login'])
+        self.inactive.last_login = now - datetime.timedelta(days=31)
+        self.inactive.save(update_fields=['last_login'])
+
+    def test_active_users_logged_in_recently(self):
+        """Only users who logged in within TROPHIES_INACTIVE_USER_DAYS (30) are active"""
+        self.assertEqual(list(TrophyService.get_active_users()), [self.active])
+
+    def test_reevaluation_checks_only_active_users(self):
+        """Without user IDs only active users are re-evaluated, not inactive or never seen ones"""
+        with patch.object(TrophyService, 'evaluate_trophy', return_value=None) as evaluate:
+            results = TrophyService.reevaluate_trophies()
+
+        self.assertEqual(results['users_checked'], 1)
+        self.assertEqual({call.args[0] for call in evaluate.call_args_list}, {self.active})
+
+    def test_trophy_evaluation_continues_after_an_error(self):
+        """A failing user is logged and skipped, the others are evaluated and counted"""
+        users = User.objects.filter(pk__in=[self.inactive.pk, self.active.pk]).order_by('pk')
+        failing = users.first()
+
+        def evaluate(user):
+            if user == failing:
+                raise RuntimeError('boom')
+            return ['first trophy', 'second trophy']
+
+        with (
+            patch.object(TrophyService, 'evaluate_all_trophies', side_effect=evaluate) as mocked,
+            self.assertLogs('wger.trophies.services.trophy', 'ERROR'),
+        ):
+            results = TrophyService.evaluate_trophies_for_users(users)
+
+        self.assertEqual(mocked.call_count, 2)
+        self.assertEqual(results, {'users_processed': 1, 'trophies_awarded': 2})
+
+    def test_statistics_update_continues_after_an_error(self):
+        """A failing user is logged and reported with its error, the others are updated"""
+        users = User.objects.filter(pk__in=[self.inactive.pk, self.active.pk]).order_by('pk')
+        failing = users.first()
+        error = RuntimeError('boom')
+
+        def update(user):
+            if user == failing:
+                raise error
+
+        with (
+            patch.object(UserStatisticsService, 'update_statistics', side_effect=update),
+            self.assertLogs('wger.trophies.services.statistics', 'ERROR'),
+        ):
+            results = list(UserStatisticsService.update_statistics_for_users(users))
+
+        self.assertEqual(results, [(failing, error), (users.last(), None)])

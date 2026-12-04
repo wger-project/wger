@@ -9,7 +9,19 @@
             "repetitions": 8,
             "user": 1,
             "date": "2025-10-01T00:00:00+01:00",
-            "exercise": 1
+            "exercise": 1,
+            "next_log": null,
+            "slot_entry": null,
+            "iteration": null,
+            "repetitions_unit": 1,
+            "repetitions_target": null,
+            "weight_unit": 1,
+            "weight_target": null,
+            "rir": null,
+            "rir_target": null,
+            "rest": null,
+            "rest_target": null,
+            "notes": null
         }
     },
     {
@@ -22,7 +34,19 @@
             "repetitions": 8,
             "user": 1,
             "date": "2025-10-20T00:00:00+01:00",
-            "exercise": 1
+            "exercise": 1,
+            "next_log": null,
+            "slot_entry": null,
+            "iteration": null,
+            "repetitions_unit": 1,
+            "repetitions_target": null,
+            "weight_unit": 1,
+            "weight_target": null,
+            "rir": null,
+            "rir_target": null,
+            "rest": null,
+            "rest_target": null,
+            "notes": null
         }
     },
     {
@@ -35,7 +59,19 @@
             "repetitions": 8,
             "user": 1,
             "date": "2025-10-30T00:00:00+01:00",
-            "exercise": 1
+            "exercise": 1,
+            "next_log": null,
+            "slot_entry": null,
+            "iteration": null,
+            "repetitions_unit": 1,
+            "repetitions_target": null,
+            "weight_unit": 1,
+            "weight_target": null,
+            "rir": null,
+            "rir_target": null,
+            "rest": null,
+            "rest_target": null,
+            "notes": null
         }
     },
     {
@@ -48,7 +84,19 @@
             "repetitions": 8,
             "user": 1,
             "date": "2025-11-01T00:00:00+01:00",
-            "exercise": 1
+            "exercise": 1,
+            "next_log": null,
+            "slot_entry": null,
+            "iteration": null,
+            "repetitions_unit": 1,
+            "repetitions_target": null,
+            "weight_unit": 1,
+            "weight_target": null,
+            "rir": null,
+            "rir_target": null,
+            "rest": null,
+            "rest_target": null,
+            "notes": null
         }
     },
     {
@@ -61,7 +109,19 @@
             "repetitions": 8,
             "user": 2,
             "date": "2025-11-01T00:00:00+01:00",
-            "exercise": 2
+            "exercise": 2,
+            "next_log": null,
+            "slot_entry": null,
+            "iteration": null,
+            "repetitions_unit": 1,
+            "repetitions_target": null,
+            "weight_unit": 1,
+            "weight_target": null,
+            "rir": null,
+            "rir_target": null,
+            "rest": null,
+            "rest_target": null,
+            "notes": null
         }
     }
 ]

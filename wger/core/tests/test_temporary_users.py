@@ -45,6 +45,7 @@ from wger.measurements.models import (
     Measurement,
 )
 from wger.nutrition.models import (
+    LogItem,
     Meal,
     NutritionPlan,
 )
@@ -62,7 +63,11 @@ class DemoUserTestCase(WgerTestCase):
         """
         return User.objects.filter(userprofile__is_temporary=1).count()
 
-    def test_anonymous_request_creates_no_session(self):
+    @mock.patch(
+        'wger.software.views.fetch_github_stats',
+        return_value={'nr_users': 1, 'nr_exercises': 1, 'nr_ingredients': 1, 'nr_stars': 1},
+    )
+    def test_anonymous_request_creates_no_session(self, mock_stats):
         """
         Reading a public page without logging in creates no session row
         """
@@ -109,14 +114,27 @@ class DemoUserTestCase(WgerTestCase):
         # Routine
         self.assertEqual(Routine.objects.filter(user=user).count(), 4)
         self.assertGreater(Day.objects.filter(routine__user=user).count(), 5)
-        self.assertGreater(WorkoutLog.objects.filter(user=user).count(), 400)
+        logs = WorkoutLog.objects.filter(user=user)
+        self.assertTrue(logs.exists())
+        self.assertFalse(logs.filter(date__gt=timezone.now()).exists())
+        self.assertFalse(
+            logs.filter(date__lt=timezone.now() - datetime.timedelta(weeks=8, days=1)).exists()
+        )
 
         # Nutrition
         self.assertEqual(NutritionPlan.objects.filter(user=user).count(), 5)
         self.assertEqual(Meal.objects.filter(plan__user=user).count(), 20)
+        self.assertEqual(LogItem.objects.filter(plan__user=user).count(), 5 * 30 * 3)
 
         # Body weight
         self.assertEqual(Measurement.body_weight_for(user).count(), 40)
+
+        # Other measurements
+        self.assertEqual(Category.objects.filter(user=user, is_official=False).count(), 4)
+        self.assertEqual(
+            Measurement.objects.filter(category__user=user, category__is_official=False).count(),
+            4 * 10,
+        )
 
     def test_demo_entries_are_throttled_per_ip(self):
         """
@@ -141,8 +159,7 @@ class DemoUserTestCase(WgerTestCase):
 
     def test_demo_data_body_weight(self):
         """
-        Tests that the helper function that creates demo data does not filter out
-        existing dates for the weight entries
+        The demo data skips the days that already have a weight entry
         """
         self.client.get(reverse('core:dashboard'))
         self.assertEqual(self.count_temp_users(), 2)
@@ -162,7 +179,7 @@ class DemoUserTestCase(WgerTestCase):
         create_demo_entries(user)
 
         # Body weight
-        self.assertEqual(Measurement.body_weight_for(user).count(), 44)
+        self.assertEqual(Measurement.body_weight_for(user).count(), 40)
 
     def test_demo_user(self):
         """

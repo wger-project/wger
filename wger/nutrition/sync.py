@@ -164,9 +164,6 @@ def fetch_ingredient_image(pk: int):
         #     f' ({ingredient.last_image_check}), skipping...')
         return
 
-    if settings.TESTING:
-        return
-
     logger.info(f'Fetching image for ingredient {pk}')
     if settings.WGER_SETTINGS['DOWNLOAD_INGREDIENTS_FROM'] == DOWNLOAD_INGREDIENT_OFF:
         if ingredient.source_name != Source.OPEN_FOOD_FACTS.value:

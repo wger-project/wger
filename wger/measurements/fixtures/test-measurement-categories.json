@@ -5,7 +5,15 @@
         "fields": {
             "user": 2,
             "name": "Biceps",
-            "unit": "cm"
+            "unit": "cm",
+            "metric_type": "custom",
+            "chart_type": null,
+            "chart_config": {},
+            "parent": null,
+            "order": 0,
+            "is_official": false,
+            "dynamic_type": "NONE",
+            "dynamic_params": {}
         }
     },
     {
@@ -14,7 +22,15 @@
         "fields": {
             "user": 2,
             "name": "Body fat",
-            "unit": "%"
+            "unit": "%",
+            "metric_type": "custom",
+            "chart_type": null,
+            "chart_config": {},
+            "parent": null,
+            "order": 0,
+            "is_official": false,
+            "dynamic_type": "NONE",
+            "dynamic_params": {}
         }
     },
     {
@@ -23,7 +39,15 @@
         "fields": {
             "user": 2,
             "name": "The way I like it",
-            "unit": "rods to the hogshead"
+            "unit": "rods to the hogshead",
+            "metric_type": "custom",
+            "chart_type": null,
+            "chart_config": {},
+            "parent": null,
+            "order": 0,
+            "is_official": false,
+            "dynamic_type": "NONE",
+            "dynamic_params": {}
         }
     },
     {
@@ -32,7 +56,15 @@
         "fields": {
             "user": 1,
             "name": "Admin's chest",
-            "unit": "cm"
+            "unit": "cm",
+            "metric_type": "custom",
+            "chart_type": null,
+            "chart_config": {},
+            "parent": null,
+            "order": 0,
+            "is_official": false,
+            "dynamic_type": "NONE",
+            "dynamic_params": {}
         }
     },
     {
@@ -43,7 +75,13 @@
             "name": "Body weight",
             "unit": "kg",
             "metric_type": "body_weight",
-            "is_official": true
+            "is_official": true,
+            "chart_type": null,
+            "chart_config": {},
+            "parent": null,
+            "order": 0,
+            "dynamic_type": "NONE",
+            "dynamic_params": {}
         }
     }
 ]

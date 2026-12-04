@@ -14,10 +14,8 @@
 # along with Workout Manager.  If not, see <http://www.gnu.org/licenses/>.
 
 # Standard Library
-from unittest import skipUnless
 
 # Django
-from django.db import connection
 from django.urls import reverse
 
 # Third Party
@@ -25,7 +23,10 @@ from rest_framework import status
 
 # wger
 from wger.core.tests.api_base_test import ApiBaseTestCase
-from wger.core.tests.base_testcase import BaseTestCase
+from wger.core.tests.base_testcase import (
+    BaseTestCase,
+    requires_postgres,
+)
 from wger.exercises.models import (
     Exercise,
     ExerciseCategory,
@@ -161,7 +162,7 @@ class ExerciseInfoFilterApiTestCase(BaseTestCase, ApiBaseTestCase):
         self.assertEqual(len(results), 1)
 
 
-@skipUnless(connection.vendor == 'postgresql', 'PostgreSQL exercise search only')
+@requires_postgres
 class ExerciseInfoSearchRankingApiTestCase(BaseTestCase, ApiBaseTestCase):
     """Retrieval and ranking of the exercise name search"""
 

@@ -16,8 +16,11 @@
 import unittest
 
 # Django
+from django.contrib.sites.models import Site
+from django.core.exceptions import ValidationError
 from django.test import (
     RequestFactory,
+    TestCase,
     override_settings,
 )
 
@@ -25,6 +28,7 @@ from django.test import (
 from wger.utils.url import (
     make_absolute_url,
     make_uri,
+    update_site_from_url,
 )
 
 
@@ -89,3 +93,32 @@ class TestMakeAbsoluteUrl(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class UpdateSiteFromUrlTestCase(TestCase):
+    """
+    Tests setting the current site from a URL
+    """
+
+    def setUp(self):
+        Site.objects.clear_cache()
+        self.addCleanup(Site.objects.clear_cache)
+
+    def test_domain_and_name_are_set(self):
+        """The domain is the host with port, the name the full URL"""
+        domain = update_site_from_url('https://fit.example.org:8443/wger')
+
+        site = Site.objects.get_current()
+        self.assertEqual(domain, 'fit.example.org:8443')
+        self.assertEqual(site.domain, 'fit.example.org:8443')
+        self.assertEqual(site.name, 'https://fit.example.org:8443/wger')
+
+    def test_invalid_url_keeps_the_site(self):
+        """An invalid URL raises and leaves the site unchanged"""
+        before = Site.objects.get_current().domain
+
+        with self.assertRaises(ValidationError):
+            update_site_from_url('not a url')
+
+        Site.objects.clear_cache()
+        self.assertEqual(Site.objects.get_current().domain, before)

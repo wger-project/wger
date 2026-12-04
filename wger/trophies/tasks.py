@@ -20,12 +20,9 @@ Celery tasks for trophy evaluation and statistics updates.
 
 # Standard Library
 import logging
-from datetime import timedelta
 
 # Django
-from django.conf import settings
 from django.contrib.auth.models import User
-from django.utils import timezone
 
 # wger
 from wger.celery_configuration import app
@@ -36,9 +33,6 @@ from wger.trophies.services import (
 
 
 logger = logging.getLogger(__name__)
-
-# Trophy settings from WGER_SETTINGS (defined in settings_global.py)
-TROPHIES_INACTIVE_USER_DAYS = settings.WGER_SETTINGS['TROPHIES_INACTIVE_USER_DAYS']
 
 
 @app.task
@@ -72,24 +66,10 @@ def evaluate_all_users_trophies_task():
 
     Only processes users who have logged in within TROPHIES_INACTIVE_USER_DAYS.
     """
-    inactive_threshold = timezone.now() - timedelta(days=TROPHIES_INACTIVE_USER_DAYS)
-    users = User.objects.filter(last_login__gte=inactive_threshold)
-
-    total_awarded = 0
-    users_processed = 0
-
-    for user in users.iterator():
-        try:
-            awarded = TrophyService.evaluate_all_trophies(user)
-            if awarded:
-                total_awarded += len(awarded)
-            users_processed += 1
-        except Exception as e:
-            logger.error(f'Error evaluating trophies for user {user.id}: {e}', exc_info=True)
-
+    results = TrophyService.evaluate_trophies_for_users(TrophyService.get_active_users())
     logger.info(
-        f'Trophy evaluation complete: processed {users_processed} users, '
-        f'awarded {total_awarded} trophies'
+        f'Trophy evaluation complete: processed {results["users_processed"]} users, '
+        f'awarded {results["trophies_awarded"]} trophies'
     )
 
 
@@ -124,16 +104,6 @@ def recalculate_all_statistics_task():
     This task can be used for data recovery or after major changes.
     Only processes users who have logged in recently.
     """
-    inactive_threshold = timezone.now() - timedelta(days=TROPHIES_INACTIVE_USER_DAYS)
-    users = User.objects.filter(last_login__gte=inactive_threshold)
-
-    users_processed = 0
-
-    for user in users.iterator():
-        try:
-            UserStatisticsService.update_statistics(user)
-            users_processed += 1
-        except Exception as e:
-            logger.error(f'Error updating statistics for user {user.id}: {e}', exc_info=True)
-
+    results = UserStatisticsService.update_statistics_for_users(TrophyService.get_active_users())
+    users_processed = sum(1 for _, error in results if error is None)
     logger.info(f'Statistics recalculation complete: processed {users_processed} users')

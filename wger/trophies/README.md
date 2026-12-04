@@ -149,9 +149,6 @@ python manage.py evaluate_trophies --trophy 5
 
 # Evaluate all trophies for all active users
 python manage.py evaluate_trophies --all
-
-# Force re-evaluation (check already earned trophies)
-python manage.py evaluate_trophies --all --force-reevaluate
 ```
 
 ### Recalculate Statistics

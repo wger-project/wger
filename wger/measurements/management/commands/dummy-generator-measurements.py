@@ -13,22 +13,18 @@
 # You should have received a copy of the GNU Affero General Public License
 
 # Standard Library
-import datetime
-import logging
-import random
+import uuid
 
 # Django
 from django.contrib.auth.models import User
-from django.core.management.base import BaseCommand
-
-# wger
-from wger.measurements.models import (
-    Category,
-    Measurement,
+from django.core.management.base import (
+    BaseCommand,
+    CommandError,
 )
 
-
-logger = logging.getLogger(__name__)
+# wger
+from wger.measurements.generators import generate_measurements
+from wger.measurements.models import Category
 
 
 class Command(BaseCommand):
@@ -51,8 +47,8 @@ class Command(BaseCommand):
             '--category-id',
             action='store',
             dest='category_id',
-            type=int,
-            help='Add only to the specified measurement category ID (default: all)',
+            type=uuid.UUID,
+            help='Add only to the specified measurement category ID, for its owner (default: all)',
         )
         parser.add_argument(
             '--user-id',
@@ -69,31 +65,14 @@ class Command(BaseCommand):
             [User.objects.get(pk=options['user_id'])] if options['user_id'] else User.objects.all()
         )
 
-        new_entries = []
+        categories = None
+        if options['category_id']:
+            category = Category.objects.get(pk=options['category_id'])
+            if options['user_id'] and category.user_id != options['user_id']:
+                raise CommandError('The category belongs to another user')
+            users = [category.user]
+            categories = [category]
+
         for user in users:
-            # Official categories (body weight) are filled by their own generator
-            categories = (
-                [Category.objects.get(pk=options['category_id'])]
-                if options['category_id']
-                else Category.objects.filter(user=user, is_official=False)
-            )
-
             self.stdout.write(f'- processing user {user.username}')
-
-            for category in categories:
-                base_value = random.randint(10, 100)
-
-                for i in range(options['nr_measurements']):
-                    date = datetime.date.today() - datetime.timedelta(days=2 * i)
-                    if Measurement.objects.filter(category=category, date=date).exists():
-                        continue
-
-                    measurement = Measurement(
-                        category=category,
-                        value=base_value + 0.5 * i + random.randint(-20, 10),
-                        date=date,
-                    )
-                    new_entries.append(measurement)
-
-        # Bulk-create the entries
-        Measurement.objects.bulk_create(new_entries)
+            generate_measurements(user, options['nr_measurements'], categories)
