@@ -15,12 +15,10 @@
 # Standard Library
 import decimal
 import logging
-import os
 import pathlib
 from unittest import skipUnless
 
 # Django
-from django.conf import settings
 from django.core.cache import cache
 from django.db import connection
 from django.test import (
@@ -167,30 +165,18 @@ class BaseTestCase:
 
     def setUp(self):
         """
-        Overwrite some of Django's settings here
-        """
+        Set the locale and silence INFO logs for the duration of the test
 
-        # Don't check reCaptcha's entries
-        os.environ['RECAPTCHA_TESTING'] = 'True'
+        Axes and Celery are off in the test settings.
+        """
 
         # Explicitly set the locale to en, otherwise the CI might make problems
         activate('en')
 
-        # Set logging level
         logging.disable(logging.INFO)
-
-        # Disable django-axes
-        # https://django-axes.readthedocs.io/en/latest/3_usage.html#authenticating-users
-        settings.AXES_ENABLED = False
-
-        settings.WGER_SETTINGS['USE_CELERY'] = False
+        self.addCleanup(logging.disable, logging.NOTSET)
 
     def tearDown(self):
-        """
-        Reset settings
-        """
-
-        # del os.environ['RECAPTCHA_TESTING']
         cache.clear()
 
 
