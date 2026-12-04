@@ -21,6 +21,7 @@ from unittest import mock
 # Django
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.urls import reverse
 from django.utils import timezone
 
@@ -40,6 +41,7 @@ from wger.manager.models import (
     WorkoutSession,
 )
 from wger.manager.models.routine import Routine
+from wger.utils.cache import CacheKeyMapper
 
 
 class RoutineTestCase(WgerTestCase):
@@ -576,11 +578,132 @@ class RoutineTestCase(WgerTestCase):
             ):
                 self.assertEqual(routine.data_for_day(), expected)
 
+    def setup_log_gated_sequence(self, zone_name):
+        profile = self.routine.user.userprofile
+        profile.time_zone = zone_name
+        profile.save()
+        self.routine.start = datetime.date(2024, 1, 3)
+        self.routine.end = datetime.date(2024, 1, 5)
+        self.routine.save()
+        self.day1.name = 'Waiting for logs'
+        self.day1.need_logs_to_advance = True
+        self.day1.save()
+        self.day2.name = 'Next day'
+        self.day2.save()
+        self.client.force_login(self.routine.user)
+
+    def name_on_january_fourth(self, url_name):
+        response = self.client.get(reverse(url_name, kwargs={'pk': self.routine.pk}))
+        self.assertEqual(response.status_code, 200)
+        return next(row['day']['name'] for row in response.data if str(row['date']) == '2024-01-04')
+
+    @timezone.override('UTC')
+    def test_date_sequence_api_caches_expire_at_the_owners_midnight(self):
+        self.setup_log_gated_sequence('Pacific/Kiritimati')
+        before = datetime.datetime(2024, 1, 3, 9, 59, tzinfo=datetime.timezone.utc)
+        after = before + datetime.timedelta(minutes=2)
+        url_names = ('routine-date-sequence-display-mode', 'routine-date-sequence-gym-mode')
+        with (
+            mock.patch.object(timezone, 'now', return_value=before),
+            mock.patch('time.time', return_value=before.timestamp()),
+        ):
+            for url_name in url_names:
+                with self.subTest(url_name=url_name):
+                    self.assertEqual(self.name_on_january_fourth(url_name), 'Next day')
+
+        with (
+            mock.patch.object(timezone, 'now', return_value=after),
+            mock.patch('time.time', return_value=after.timestamp()),
+        ):
+            for url_name in url_names:
+                with self.subTest(url_name=url_name):
+                    self.assertEqual(self.name_on_january_fourth(url_name), 'Waiting for logs')
+
+    @timezone.override('UTC')
+    def test_date_sequence_response_crossing_midnight_is_not_cached(self):
+        self.setup_log_gated_sequence('Pacific/Kiritimati')
+        midnight = datetime.datetime(2024, 1, 3, 10, tzinfo=datetime.timezone.utc)
+        before = midnight - datetime.timedelta(milliseconds=100)
+        after = midnight + datetime.timedelta(milliseconds=100)
+        now = midnight - datetime.timedelta(seconds=2)
+        snapshot_for = Routine.get_date_sequence_snapshot
+        model_key = CacheKeyMapper.routine_date_sequence_key(self.routine.pk)
+        owner_id = self.routine.user_id
+
+        def read_snapshot_then_cross_midnight(routine, *, with_history):
+            nonlocal now
+            snapshot = snapshot_for(routine, with_history=with_history)
+            self.assertEqual(snapshot.expires_at, midnight)
+            now = after
+            return snapshot
+
+        with (
+            mock.patch.object(timezone, 'now', side_effect=lambda: now),
+            mock.patch('time.time', side_effect=lambda: now.timestamp()),
+        ):
+            for url_name, key_for in (
+                (
+                    'routine-date-sequence-display-mode',
+                    CacheKeyMapper.routine_api_date_sequence_display_key,
+                ),
+                (
+                    'routine-date-sequence-gym-mode',
+                    CacheKeyMapper.routine_api_date_sequence_gym_key,
+                ),
+            ):
+                with self.subTest(url_name=url_name):
+                    key = key_for(self.routine.pk, owner_id)
+                    cache.delete_many((key, model_key))
+                    now = midnight - datetime.timedelta(seconds=2)
+                    self.routine.get_date_sequence()
+                    now = before
+                    self.assertIsNotNone(cache.get(model_key))
+                    with mock.patch.object(
+                        Routine,
+                        'get_date_sequence_snapshot',
+                        autospec=True,
+                        side_effect=read_snapshot_then_cross_midnight,
+                    ):
+                        self.assertEqual(self.name_on_january_fourth(url_name), 'Next day')
+
+                    self.assertIsNone(cache.get(key))
+                    self.assertEqual(self.name_on_january_fourth(url_name), 'Waiting for logs')
+
+    @timezone.override('UTC')
+    def test_log_gated_sequence_is_not_cached_in_final_fractional_second(self):
+        self.setup_log_gated_sequence('Pacific/Kiritimati')
+        midnight = datetime.datetime(2024, 1, 3, 10, tzinfo=datetime.timezone.utc)
+        before = midnight - datetime.timedelta(milliseconds=100)
+        with mock.patch.object(timezone, 'now', return_value=before):
+            for url_name in (
+                'routine-date-sequence-display-mode',
+                'routine-date-sequence-gym-mode',
+            ):
+                with self.subTest(url_name=url_name):
+                    self.assertEqual(self.name_on_january_fourth(url_name), 'Next day')
+
+        pk = self.routine.pk
+        owner_id = self.routine.user_id
+        for key in (
+            CacheKeyMapper.routine_date_sequence_key(pk),
+            CacheKeyMapper.routine_api_date_sequence_display_key(pk, owner_id),
+            CacheKeyMapper.routine_api_date_sequence_gym_key(pk, owner_id),
+        ):
+            self.assertIsNone(cache.get(key))
+
+    @timezone.override('UTC')
+    def test_date_sequence_deadline_accounts_for_daylight_saving(self):
+        self.setup_log_gated_sequence('America/New_York')
+        now = datetime.datetime(2026, 3, 8, 5, tzinfo=datetime.timezone.utc)
+        with mock.patch.object(timezone, 'now', return_value=now):
+            snapshot = self.routine.get_date_sequence_snapshot(with_history=True)
+        self.assertEqual(snapshot.expires_at - now, datetime.timedelta(hours=23))
+
     def _date_sequence_cache_ttl(self):
         """Capture the timeout date_sequence passes to cache.set, forcing a cache miss."""
         with (
-            mock.patch('wger.manager.models.routine.cache.get', return_value=None),
-            mock.patch('wger.manager.models.routine.cache.set') as mock_set,
+            mock.patch('wger.manager.date_sequence_cache.cache.get', return_value=None),
+            mock.patch('wger.manager.date_sequence_cache.cache.set') as mock_set,
         ):
             _ = self.routine.date_sequence
         return mock_set.call_args.args[2]
@@ -821,6 +944,14 @@ class RoutineDateSequenceHistoryScopeTestCase(WgerTestCase):
                     ['A', 'A', 'A', 'B', 'A', 'A'],
                 )
                 self.assertEqual(self.day_names(url_name, 'test'), ['A'] * 6)
+                with mock.patch.object(
+                    Routine, 'get_date_sequence_snapshot', side_effect=AssertionError('cache miss')
+                ):
+                    self.assertEqual(self.day_names(url_name, 'test'), ['A'] * 6)
+                    self.assertEqual(
+                        self.day_names(url_name, 'trainer2'),
+                        ['A', 'A', 'A', 'B', 'A', 'A'],
+                    )
 
     def test_progression_follows_logs_only_for_owner(self):
         """The owner's log unlocks the progression, for other users it does not"""
