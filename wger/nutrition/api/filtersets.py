@@ -25,12 +25,14 @@ from django.db.models import (
     Case,
     Exists,
     F,
+    FloatField,
     IntegerField,
     OuterRef,
     Q,
     Value,
     When,
 )
+from django.db.models.functions import Coalesce
 from django.utils.translation import gettext_lazy as _
 
 # Third Party
@@ -62,6 +64,16 @@ def _has_literal_trigram(value: str) -> bool:
         if consecutive == 3:
             return True
     return False
+
+
+def _global_score():
+    """
+    The precomputed usage score of an ingredient, 0 if it has no stats yet
+
+    IngredientStats rows are written by update_ingredient_stats_task. Until that
+    task has run, every ingredient scores 0 and the search order is unchanged.
+    """
+    return Coalesce(F('stats__score'), Value(0.0), output_field=FloatField())
 
 
 class LogItemFilterSet(filters.FilterSet):
@@ -143,7 +155,11 @@ class IngredientFilterSet(filters.FilterSet):
             # substring patterns. Exact matching still supports valid short names.
             if len(value) < 3:
                 exact = PostgresILikeExact(F('name'), value)
-                return queryset.filter(exact).order_by('name', 'id')
+                return (
+                    queryset.filter(exact)
+                    .alias(global_score=_global_score())
+                    .order_by('-global_score', 'name', 'id')
+                )
 
             # 'id' breaks ties: names repeat thousands of times, and tied rows
             # come back in any order, so LIMIT picks a different subset each time
@@ -172,12 +188,28 @@ class IngredientFilterSet(filters.FilterSet):
                         output_field=IntegerField(),
                     ),
                 )
-                .order_by('-match_rank', '-similarity', 'name', 'id')
+                # Within the exact, prefix and whole-word buckets, commonly used
+                # ingredients come first: "milk" can match thousands of rows with
+                # the same name and similarity. Fuzzy matches (bucket 0) stay
+                # ordered by similarity, so a popular but poorly matching
+                # ingredient cannot jump ahead of a close typo match.
+                .alias(
+                    global_score=Case(
+                        When(match_rank__gte=1, then=_global_score()),
+                        default=Value(0.0),
+                        output_field=FloatField(),
+                    ),
+                )
+                .order_by('-match_rank', '-global_score', '-similarity', 'name', 'id')
             )
         else:
             # Explicit order_by('name') because the viewset strips Meta.ordering.
             # Search results are small, so sorting them is cheap.
-            return queryset.filter(name__icontains=value).order_by('name', 'id')
+            return (
+                queryset.filter(name__icontains=value)
+                .alias(global_score=_global_score())
+                .order_by('-global_score', 'name', 'id')
+            )
 
     def search_languagecode(self, queryset, name, value):
         """
