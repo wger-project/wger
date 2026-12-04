@@ -65,15 +65,15 @@ class CacheKeyMapper:
 
     @classmethod
     def routine_date_sequence_key(cls, pk: int):
-        return f'routine-date-sequence-{pk}'
+        return f'routine-date-sequence-v2-{pk}'
 
     @classmethod
     def routine_api_date_sequence_display_key(cls, pk: int, user_id: int):
-        return f'routine-api-date-sequence-display-{user_id}-{pk}'
+        return f'routine-api-date-sequence-display-v2-{user_id}-{pk}'
 
     @classmethod
     def routine_api_date_sequence_gym_key(cls, pk: int, user_id: int):
-        return f'routine-api-date-sequence-gym-{user_id}-{pk}'
+        return f'routine-api-date-sequence-gym-v2-{user_id}-{pk}'
 
     @classmethod
     def routine_api_stats(cls, pk: int, user_id: int):
