@@ -29,6 +29,11 @@ Progression requirements can now reference the top of the prescribed range via t
 * `/api/v2/deletion-log/` can be filtered by `uuid` and `replaced_by`, and
   `/api/v2/video/` by `uuid`, `exercise__uuid`, `size`, `duration`, `width`,
   `height`, `codec` and `codec_long`.
+* New `POST /api/v2/routine/<id>/copy/` endpoint that copies a routine, with all
+  its days, slots, entries and configs, for the current user. Like in the web
+  interface this works for the user's own routines and for public templates.
+  The copy is a private routine that starts today and is returned in the
+  response.
 * Workout logs have an optional `notes` field, so individual sets can get a note
   (e.g. form cues or how the set felt) in addition to the notes of the session.
 * Cloudflare Turnstile can be used as captcha on the registration and password
