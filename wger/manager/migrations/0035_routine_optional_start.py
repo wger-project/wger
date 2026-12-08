@@ -4,20 +4,19 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ("manager", "0034_day_recurrence_weekday"),
+        ('manager', '0034_day_recurrence_weekday'),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name="routine",
-            name="start",
+            model_name='routine',
+            name='start',
             field=models.DateField(
                 blank=True,
-                help_text="Optional. Leave empty to start the schedule from today when building the calendar.",
+                help_text='Optional. Leave empty to start the schedule from today when building the calendar.',
                 null=True,
-                verbose_name="Start date",
+                verbose_name='Start date',
             ),
         ),
     ]

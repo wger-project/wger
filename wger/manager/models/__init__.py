@@ -16,8 +16,7 @@
 
 # Local
 from .abstract_config import AbstractChangeConfig
-from .day import Day
-from .day import DayRecurrence
+from .day import Day, DayRecurrence
 from .label import Label
 from .log import WorkoutLog
 from .repetitions_config import (

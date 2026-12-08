@@ -135,11 +135,13 @@ class DaySerializer(serializers.ModelSerializer):
 
         if recurrence == DayRecurrence.WEEKLY:
             if weekday is None:
-                raise serializers.ValidationError({
-                    'weekday': (
-                        'A weekday (0=Monday … 6=Sunday) is required for weekly recurrence.'
-                    ),
-                })
+                raise serializers.ValidationError(
+                    {
+                        'weekday': (
+                            'A weekday (0=Monday … 6=Sunday) is required for weekly recurrence.'
+                        ),
+                    }
+                )
             if weekday < 0 or weekday > 6:
                 raise serializers.ValidationError(
                     {'weekday': 'Weekday must be between 0 (Monday) and 6 (Sunday).'}

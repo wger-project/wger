@@ -4,20 +4,19 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ("manager", "0032_routine_optional_end"),
+        ('manager', '0032_routine_optional_end'),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name="routine",
-            name="end",
+            model_name='routine',
+            name='end',
             field=models.DateField(
                 blank=True,
-                help_text="Optional. Leave empty for an open-ended routine; the calendar then projects forward one year from today.",
+                help_text='Optional. Leave empty for an open-ended routine; the calendar then projects forward one year from today.',
                 null=True,
-                verbose_name="End date",
+                verbose_name='End date',
             ),
         ),
     ]

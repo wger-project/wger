@@ -4,32 +4,31 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ("manager", "0033_routine_open_ended_help_text"),
+        ('manager', '0033_routine_open_ended_help_text'),
     ]
 
     operations = [
         migrations.AddField(
-            model_name="day",
-            name="recurrence",
+            model_name='day',
+            name='recurrence',
             field=models.CharField(
                 choices=[
-                    ("sequential", "Sequential"),
-                    ("weekly", "Weekly"),
-                    ("daily", "Daily"),
+                    ('sequential', 'Sequential'),
+                    ('weekly', 'Weekly'),
+                    ('daily', 'Daily'),
                 ],
-                default="sequential",
-                help_text="sequential: cycle through days in order (default). weekly: repeat on weekday. daily: repeat every day.",
+                default='sequential',
+                help_text='sequential: cycle through days in order (default). weekly: repeat on weekday. daily: repeat every day.',
                 max_length=12,
             ),
         ),
         migrations.AddField(
-            model_name="day",
-            name="weekday",
+            model_name='day',
+            name='weekday',
             field=models.PositiveSmallIntegerField(
                 blank=True,
-                help_text="0=Monday … 6=Sunday. Required when recurrence is weekly.",
+                help_text='0=Monday … 6=Sunday. Required when recurrence is weekly.',
                 null=True,
             ),
         ),

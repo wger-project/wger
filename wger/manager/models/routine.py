@@ -111,8 +111,7 @@ class Routine(models.Model):
         null=True,
         blank=True,
         help_text=(
-            'Optional. Leave empty to start the schedule from today when '
-            'building the calendar.'
+            'Optional. Leave empty to start the schedule from today when building the calendar.'
         ),
     )
 
@@ -304,9 +303,7 @@ class Routine(models.Model):
         if sequence_start > sequence_end:
             sequence = []
         elif uses_calendar:
-            sequence = self._date_sequence_calendar(
-                days_list, labels, sequence_start, sequence_end
-            )
+            sequence = self._date_sequence_calendar(days_list, labels, sequence_start, sequence_end)
         else:
             sequence = self._date_sequence_sequential(
                 days_list, labels, today, sequence_start, sequence_end, workout_session_map
