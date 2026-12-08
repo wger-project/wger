@@ -14,23 +14,22 @@
 #  You should have received a copy of the GNU Affero General Public License
 #  along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-# Standard Library
-from datetime import timedelta
-
 # Django
-from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.management.base import (
     BaseCommand,
     CommandError,
 )
-from django.utils import timezone
 
 # Third Party
 from tqdm import tqdm
 
 # wger
 from wger.trophies.services.statistics import UserStatisticsService
+from wger.trophies.services.trophy import (
+    TROPHIES_INACTIVE_USER_DAYS,
+    TrophyService,
+)
 
 
 class Command(BaseCommand):
@@ -113,15 +112,12 @@ class Command(BaseCommand):
             users = User.objects.all()
 
             if active_only:
-                # Only process users who logged in recently
-                inactive_days = settings.WGER_SETTINGS.get('TROPHIES_INACTIVE_USER_DAYS', 30)
-                inactive_threshold = timezone.now() - timedelta(days=inactive_days)
-                users = users.filter(last_login__gte=inactive_threshold)
+                users = TrophyService.get_active_users()
 
                 if verbosity >= 1:
                     self.stdout.write(
                         f'Recalculating statistics for active users '
-                        f'(logged in within {inactive_days} days)'
+                        f'(logged in within {TROPHIES_INACTIVE_USER_DAYS} days)'
                     )
             else:
                 if verbosity >= 1:
@@ -132,9 +128,8 @@ class Command(BaseCommand):
             errors = 0
 
             with tqdm(total=total_users, unit='B', unit_scale=True) as pbar:
-                for user in users:
-                    try:
-                        UserStatisticsService.update_statistics(user)
+                for user, error in UserStatisticsService.update_statistics_for_users(users):
+                    if error is None:
                         processed += 1
 
                         if verbosity >= 2:
@@ -142,11 +137,11 @@ class Command(BaseCommand):
                         elif verbosity >= 1:
                             pbar.update(1)
 
-                    except Exception as e:
+                    else:
                         errors += 1
                         if verbosity >= 1:
                             self.stdout.write(
-                                self.style.ERROR(f'✗ Error processing {user.username}: {str(e)}')
+                                self.style.ERROR(f'✗ Error processing {user.username}: {error}')
                             )
 
             if verbosity >= 1:

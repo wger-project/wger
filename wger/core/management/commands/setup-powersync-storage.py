@@ -13,15 +13,16 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Workout Manager.  If not, see <http://www.gnu.org/licenses/>.
 
-# Standard Library
-
 # Django
 from django.conf import settings
 from django.core.management.base import BaseCommand
-from django.db import connection
 
-# Third Party
-import environ
+# wger
+from wger.core.powersync_storage import (
+    StorageSetupSkipped,
+    bootstrap_storage,
+    get_storage_target,
+)
 
 
 class Command(BaseCommand):
@@ -56,88 +57,22 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
-
-        # Extract storage connection details
-        uri = getattr(settings, 'PS_STORAGE_PG_URI', '').strip()
-        if not uri:
-            self.stdout.write('PS_STORAGE_PG_URI not set — skipping PowerSync storage setup.')
-            return
-
-        parsed = environ.Env.db_url_config(uri)
-        target_user = parsed.get('USER')
-        target_password = parsed.get('PASSWORD')
-        target_db = parsed.get('NAME')
-        if not (target_user and target_password and target_db):
-            self.stdout.write(
-                self.style.ERROR(
-                    'PS_STORAGE_PG_URI must include user, password, and database name. '
-                    'Skipping; fix the URI and re-run.'
-                )
+        try:
+            target = get_storage_target(
+                getattr(settings, 'PS_STORAGE_PG_URI', ''),
+                settings.DATABASES['default'],
             )
-            return
-
-        # Postgres sanity check
-        if 'postgresql' not in settings.DATABASES['default']['ENGINE']:
-            self.stdout.write(
-                self.style.WARNING(
-                    'wger database is not Postgres; PowerSync requires Postgres. Skipping.'
-                )
-            )
-            return
-
-        wger_db = settings.DATABASES['default']['NAME']
-        if target_db != wger_db:
-            self.stdout.write(
-                self.style.ERROR(
-                    f"PS_STORAGE_PG_URI targets database '{target_db}' but Django is "
-                    f"connected to '{wger_db}'. Bootstrap that database manually: "
-                    'https://docs.powersync.com/configuration/powersync-service/self-hosted-instances#postgres-storage'
-                )
-            )
+        except StorageSetupSkipped as e:
+            style = {'error': self.style.ERROR, 'warning': self.style.WARNING}
+            self.stdout.write(style.get(e.level, str)(str(e)))
             return
 
         schema = options['schema']
-
-        # The DO-block below uses Postgres' `format()` with `%I` (identifier)
-        # and `%L` (literal) escaping for fully safe interpolation server-side.
-        # The `%%` are escaped percent signs that survive psycopg's own
-        # `%s`-substitution pass.
-        with connection.cursor() as cursor:
-            cursor.execute(
-                """
-                DO $bootstrap$
-                DECLARE
-                    user_name text := %s;
-                    user_pwd text := %s;
-                    schema_name text := %s;
-                    db_name text := current_database();
-                BEGIN
-                    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = user_name) THEN
-                        EXECUTE format('CREATE ROLE %%I LOGIN PASSWORD %%L', user_name, user_pwd);
-                        RAISE NOTICE 'created role %%', user_name;
-                    ELSE
-                        EXECUTE format(
-                            'ALTER ROLE %%I WITH LOGIN PASSWORD %%L', user_name, user_pwd
-                        );
-                        RAISE NOTICE 'role %% already exists, password updated', user_name;
-                    END IF;
-
-                    EXECUTE format(
-                        'CREATE SCHEMA IF NOT EXISTS %%I AUTHORIZATION %%I',
-                        schema_name, user_name
-                    );
-                    EXECUTE format(
-                        'GRANT CONNECT ON DATABASE %%I TO %%I',
-                        db_name, user_name
-                    );
-                END
-                $bootstrap$;
-                """,
-                [target_user, target_password, schema],
-            )
+        bootstrap_storage(target, schema)
 
         self.stdout.write(
             self.style.SUCCESS(
-                f"PowerSync storage ready: role '{target_user}', schema '{schema}' in '{wger_db}'."
+                f"PowerSync storage ready: role '{target.user}', schema '{schema}' "
+                f"in '{target.database}'."
             )
         )

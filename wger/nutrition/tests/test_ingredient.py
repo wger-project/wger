@@ -220,12 +220,14 @@ class IngredientDetailTestCase(WgerTestCase):
         self.assertTrue(response.context['ingredient'])
 
         # Only authorized users see the edit links
+        edit_url = reverse('nutrition:ingredient:edit', kwargs={'pk': 6})
+        delete_url = reverse('nutrition:ingredient:delete', kwargs={'pk': 6})
         if editor:
-            self.assertContains(response, 'Edit')
-            self.assertContains(response, 'Delete')
+            self.assertContains(response, edit_url)
+            self.assertContains(response, delete_url)
         else:
-            self.assertNotContains(response, 'Edit')
-            self.assertNotContains(response, 'Delete')
+            self.assertNotContains(response, edit_url)
+            self.assertNotContains(response, delete_url)
 
         # Non-existent ingredients throw a 404.
         response = self.client.get(reverse('nutrition:ingredient:view', kwargs={'pk': 42}))

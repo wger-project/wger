@@ -229,10 +229,20 @@ class Routine(models.Model):
 
         If a day needs logs to continue it will be repeated until the user adds one.
         """
+        return self.get_date_sequence()
+
+    def get_date_sequence(self, with_history: bool = True) -> List[WorkoutDayData]:
+        """
+        Return the date sequence, see date_sequence
+
+        Without history the owner's sessions and logs are ignored, as for a fresh copy.
+        This variant is not cached here, only per user in the API.
+        """
         cache_key = CacheKeyMapper.routine_date_sequence_key(self.id)
-        cached_data = cache.get(cache_key)
-        if cached_data is not None:
-            return cached_data
+        if with_history:
+            cached_data = cache.get(cache_key)
+            if cached_data is not None:
+                return cached_data
 
         # wger
         from wger.manager.models import (
@@ -288,9 +298,10 @@ class Routine(models.Model):
         today = timezone.localdate(timezone=tz)
         sequence_end = self.sequence_end_date(today)
         workout_session_map = defaultdict(set)
-        for day in days:
-            for session in day.workoutsession_set.all():
-                workout_session_map[day.id].add(session.local_day_in(tz))
+        if with_history:
+            for day in days:
+                for session in day.workoutsession_set.all():
+                    workout_session_map[day.id].add(session.local_day_in(tz))
 
         # Main sequence generation logic
         labels = self.label_dict
@@ -435,6 +446,7 @@ class Routine(models.Model):
                             date=placeholder_date,
                             day=None,
                             label=labels.get(placeholder_date),
+                            with_history=with_history,
                             # This is ugly, but we don't want to advance the iteration
                             iteration=iteration_counter[current_day.id] - 1,
                         )
@@ -450,11 +462,27 @@ class Routine(models.Model):
                     date=current_date,
                     day=current_day,
                     label=labels.get(current_date),
+                    with_history=with_history,
                 )
             )
             current_date += datetime.timedelta(days=1)
             is_first = False
 
+        # For need_logs_to_advance days the sequence bakes in today's date (future
+        # dates are optimistically advanced), so that projection is only valid for the
+        # current local day. Cap the TTL to the next local midnight in that case
+        # otherwise the cached calendar keeps showing a stale "today" until the next
+        # mutation
+        ttl = settings.WGER_SETTINGS['ROUTINE_CACHE_TTL']
+        if any(day.need_logs_to_advance for day in days_list):
+            now = timezone.localtime(timezone=tz)
+            next_midnight = (now + datetime.timedelta(days=1)).replace(
+                hour=0, minute=0, second=0, microsecond=0
+            )
+            ttl = min(ttl, max(1, int((next_midnight - now).total_seconds())))
+
+        if with_history:
+            cache.set(cache_key, sequence, ttl)
         return sequence
 
     def data_for_day(self, date=None) -> WorkoutDayData | None:

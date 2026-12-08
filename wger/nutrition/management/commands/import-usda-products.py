@@ -13,15 +13,17 @@
 # You should have received a copy of the GNU Affero General Public License
 
 # Standard Library
-import json
 import logging
 import os
 from json import JSONDecodeError
-from zipfile import ZipFile
 
 # wger
 from wger.core.models import Language
 from wger.nutrition.consts import SyncMode
+from wger.nutrition.dumps import (
+    extract_first_file,
+    parse_usda_line,
+)
 from wger.nutrition.extract_info.usda import extract_info_from_usda
 from wger.nutrition.management.products import ImportProductCommand
 from wger.utils.constants import ENGLISH_SHORT_NAME
@@ -68,37 +70,24 @@ class Command(ImportProductCommand):
         zip_file_path = os.path.join(download_folder, options['dataset'])
         self.download_file(dataset_url, zip_file_path)
 
-        # Extract the first file from the ZIP archive
-        with ZipFile(zip_file_path, 'r') as zip_ref:
-            file_list = zip_ref.namelist()
-            if not file_list:
-                raise Exception('No files found in the ZIP archive')
-
-            first_file = file_list[0]
-
-            # If the file was already extracted to the download folder, skip
-            extracted_file_path = os.path.join(download_folder, first_file)
-            if os.path.exists(extracted_file_path):
-                self.stdout.write(f'File {first_file} already extracted, skipping...')
-            else:
-                self.stdout.write(f'Extracting {first_file}...')
-                extracted_file_path = zip_ref.extract(first_file, path=download_folder)
+        extracted_file_path, extracted = extract_first_file(zip_file_path, download_folder)
+        first_file = os.path.basename(extracted_file_path)
+        if extracted:
+            self.stdout.write(f'Extracting {first_file}...')
+        else:
+            self.stdout.write(f'File {first_file} already extracted, skipping...')
 
         # Since the file is almost JSONL, just process each line individually
         self.stdout.write('Start processing...')
         with open(extracted_file_path, 'r') as extracted_file:
             for line in extracted_file.readlines():
-                # Try to skip the first and last lines in the file
-                if 'FoundationFoods' in line or 'BrandedFoods' in line:
-                    continue
-
-                if line.strip() == '}':
-                    continue
-
                 try:
-                    json_data = json.loads(line.strip().strip(','))
+                    json_data = parse_usda_line(line)
                 except JSONDecodeError as e:
                     self.stdout.write(f'--> Error while decoding JSON: {e}')
+                    continue
+
+                if json_data is None:
                     continue
 
                 try:
@@ -111,6 +100,7 @@ class Command(ImportProductCommand):
                     self.counter['skipped'] += 1
                 else:
                     self.process_ingredient(ingredient_data)
+        self.save_bucket()
 
         if tmp_folder:
             self.stdout.write(f'Removing temporary folder {download_folder}')

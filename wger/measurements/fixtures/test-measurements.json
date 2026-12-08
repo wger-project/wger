@@ -5,7 +5,11 @@
         "fields": {
             "category": "cccccccc-cccc-cccc-cccc-000000000001",
             "date": "2021-07-01T11:12:21.592Z",
-            "value": 20
+            "value": 20,
+            "notes": "",
+            "source": "user",
+            "external_id": null,
+            "extra_data": {}
         }
     },
     {
@@ -14,7 +18,11 @@
         "fields": {
             "category": "cccccccc-cccc-cccc-cccc-000000000002",
             "date": "2021-07-01T14:30:21.592Z",
-            "value": 100.5
+            "value": 100.5,
+            "notes": "",
+            "source": "user",
+            "external_id": null,
+            "extra_data": {}
         }
     },
     {
@@ -24,7 +32,10 @@
             "category": "cccccccc-cccc-cccc-cccc-000000000001",
             "date": "2021-07-10T23:23:22.592Z",
             "value": 21,
-            "notes": "some extra information"
+            "notes": "some extra information",
+            "source": "user",
+            "external_id": null,
+            "extra_data": {}
         }
     },
     {
@@ -33,7 +44,11 @@
         "fields": {
             "category": "cccccccc-cccc-cccc-cccc-0000000000b0",
             "date": "2012-10-01T14:30:21.592Z",
-            "value": 77
+            "value": 77,
+            "notes": "",
+            "source": "user",
+            "external_id": null,
+            "extra_data": {}
         }
     },
     {
@@ -42,7 +57,11 @@
         "fields": {
             "category": "cccccccc-cccc-cccc-cccc-0000000000b0",
             "date": "2012-10-10T14:30:21.592Z",
-            "value": 77.2
+            "value": 77.2,
+            "notes": "",
+            "source": "user",
+            "external_id": null,
+            "extra_data": {}
         }
     },
     {
@@ -51,7 +70,11 @@
         "fields": {
             "category": "cccccccc-cccc-cccc-cccc-0000000000b0",
             "date": "2012-11-01T14:30:21.592Z",
-            "value": 80.6
+            "value": 80.6,
+            "notes": "",
+            "source": "user",
+            "external_id": null,
+            "extra_data": {}
         }
     },
     {
@@ -60,7 +83,11 @@
         "fields": {
             "category": "cccccccc-cccc-cccc-cccc-0000000000b0",
             "date": "2013-01-01T14:30:21.592Z",
-            "value": 80
+            "value": 80,
+            "notes": "",
+            "source": "user",
+            "external_id": null,
+            "extra_data": {}
         }
     },
     {
@@ -69,7 +96,11 @@
         "fields": {
             "category": "cccccccc-cccc-cccc-cccc-0000000000b0",
             "date": "2013-01-10T14:30:21.592Z",
-            "value": 81
+            "value": 81,
+            "notes": "",
+            "source": "user",
+            "external_id": null,
+            "extra_data": {}
         }
     },
     {
@@ -78,7 +109,11 @@
         "fields": {
             "category": "cccccccc-cccc-cccc-cccc-0000000000b0",
             "date": "2013-01-20T14:30:21.592Z",
-            "value": 82
+            "value": 82,
+            "notes": "",
+            "source": "user",
+            "external_id": null,
+            "extra_data": {}
         }
     },
     {
@@ -87,7 +122,11 @@
         "fields": {
             "category": "cccccccc-cccc-cccc-cccc-0000000000b0",
             "date": "2013-01-30T14:30:21.592Z",
-            "value": 83
+            "value": 83,
+            "notes": "",
+            "source": "user",
+            "external_id": null,
+            "extra_data": {}
         }
     }
 ]

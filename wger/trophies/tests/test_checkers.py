@@ -392,6 +392,48 @@ class TimeBasedCheckerTestCase(WgerTestCase):
         checker = TimeBasedChecker(self.user, trophy, {'before': '06:00'})
         self.assertFalse(checker.check())
 
+    def test_workout_at_the_limit_does_not_count(self):
+        """A workout exactly at the 'before' or 'after' time does not earn the trophy"""
+        self.stats.earliest_workout_time = datetime.time(6, 0)
+        self.stats.latest_workout_time = datetime.time(21, 0)
+        self.stats.save()
+
+        trophy = Trophy.objects.create(name='Time', trophy_type=Trophy.TYPE_TIME)
+        self.assertFalse(TimeBasedChecker(self.user, trophy, {'before': '06:00'}).check())
+        self.assertFalse(TimeBasedChecker(self.user, trophy, {'after': '21:00'}).check())
+
+    def test_invalid_params_never_achieve(self):
+        """Missing or malformed times make the check fail instead of raising"""
+        self.stats.earliest_workout_time = datetime.time(0, 1)
+        self.stats.latest_workout_time = datetime.time(23, 59)
+        self.stats.save()
+
+        trophy = Trophy.objects.create(name='Time', trophy_type=Trophy.TYPE_TIME)
+        for params in (
+            {},
+            {'before': 'early'},
+            {'before': '25:00'},
+            {'after': None, 'before': None},
+            {'after': 2100},
+            {'before': '06:00', 'after': 'late'},
+        ):
+            with self.subTest(params=params):
+                checker = TimeBasedChecker(self.user, trophy, params)
+                self.assertFalse(checker.validate_params())
+                self.assertFalse(checker.check())
+                self.assertEqual(checker.get_progress(), 0.0)
+
+    def test_progress_is_binary(self):
+        """Progress is 100 once achieved and 0 before"""
+        trophy = Trophy.objects.create(name='Time', trophy_type=Trophy.TYPE_TIME)
+        checker = TimeBasedChecker(self.user, trophy, {'before': '06:00'})
+        self.assertEqual(checker.get_progress(), 0.0)
+
+        self.stats.earliest_workout_time = datetime.time(5, 59)
+        self.stats.save()
+        checker = TimeBasedChecker(self.user, trophy, {'before': '06:00'})
+        self.assertEqual(checker.get_progress(), 100.0)
+
 
 class DateBasedCheckerTestCase(WgerTestCase):
     """
@@ -461,6 +503,27 @@ class DateBasedCheckerTestCase(WgerTestCase):
         checker = DateBasedChecker(self.user, self.trophy, {'month': 12, 'day': 24})
         self.assertFalse(checker.check())
 
+    def test_invalid_params_never_achieve(self):
+        """Missing, non-integer or out-of-range month and day make the check fail"""
+        self.stats.worked_out_jan_1 = True
+        self.stats.save()
+
+        for params in (
+            {},
+            {'month': 1},
+            {'day': 1},
+            {'month': '1', 'day': 1},
+            {'month': 1, 'day': '1'},
+            {'month': 0, 'day': 1},
+            {'month': 13, 'day': 1},
+            {'month': 1, 'day': 0},
+            {'month': 1, 'day': 32},
+        ):
+            with self.subTest(params=params):
+                checker = DateBasedChecker(self.user, self.trophy, params)
+                self.assertFalse(checker.validate_params())
+                self.assertFalse(checker.check())
+
 
 class InactivityReturnCheckerTestCase(WgerTestCase):
     """
@@ -518,6 +581,27 @@ class InactivityReturnCheckerTestCase(WgerTestCase):
 
         checker = InactivityReturnChecker(self.user, self.trophy, {'inactive_days': 30})
         self.assertEqual(checker.get_progress(), 100.0)
+
+    def test_invalid_params_never_achieve(self):
+        """A missing, non-integer or non-positive number of days makes the check fail"""
+        self.stats.last_inactive_date = datetime.date.today() - datetime.timedelta(days=35)
+        self.stats.last_workout_date = datetime.date.today()
+        self.stats.save()
+
+        for params in ({}, {'inactive_days': '30'}, {'inactive_days': 0}, {'inactive_days': -5}):
+            with self.subTest(params=params):
+                checker = InactivityReturnChecker(self.user, self.trophy, params)
+                self.assertFalse(checker.validate_params())
+                self.assertFalse(checker.check())
+
+    def test_workout_before_inactive_date_is_no_return(self):
+        """The last workout has to be after the recorded inactive date"""
+        self.stats.last_inactive_date = datetime.date.today() - datetime.timedelta(days=5)
+        self.stats.last_workout_date = datetime.date.today() - datetime.timedelta(days=40)
+        self.stats.save()
+
+        checker = InactivityReturnChecker(self.user, self.trophy, {'inactive_days': 30})
+        self.assertFalse(checker.check())
 
 
 class PersonalRecordCheckerTestCase(WgerTestCase):

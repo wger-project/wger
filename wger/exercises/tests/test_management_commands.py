@@ -13,6 +13,7 @@
 # You should have received a copy of the GNU Affero General Public License
 
 # Standard Library
+from importlib import import_module
 from io import StringIO
 from unittest.mock import (
     MagicMock,
@@ -32,6 +33,7 @@ from wger.exercises.models import (
 
 
 class TestSyncManagementCommands(SimpleTestCase):
+    @patch('wger.core.management.wger_command.check_min_server_version')
     @patch('wger.exercises.sync.handle_deleted_entries')
     @patch('wger.exercises.sync.sync_muscles')
     @patch('wger.exercises.sync.sync_languages')
@@ -48,8 +50,11 @@ class TestSyncManagementCommands(SimpleTestCase):
         mock_sync_languages: MagicMock,
         mock_sync_muscles: MagicMock,
         mock_delete_entries: MagicMock,
+        mock_check_min_version: MagicMock,
     ):
         call_command('sync-exercises')
+
+        mock_check_min_version.assert_called()
 
         mock_sync_licenses.assert_called()
         mock_sync_categories.assert_called()
@@ -74,6 +79,39 @@ class TestSyncManagementCommands(SimpleTestCase):
 
         mock_check_min_version.assert_called()
         mock_download_exercise_videos.assert_called()
+
+
+class WarmupExerciseApiCacheCommandTestCase(WgerTestCase):
+    """
+    Tests the warmup-exercise-api-cache command
+    """
+
+    module = import_module('wger.exercises.management.commands.warmup-exercise-api-cache')
+
+    def run_command(self, *args):
+        with patch.object(self.module, 'cache_exercise') as cache_exercise:
+            call_command('warmup-exercise-api-cache', *args, stdout=StringIO())
+        return cache_exercise
+
+    def test_all_exercises_are_cached(self):
+        """Without --exercise-id every exercise with translations is cached, not forced"""
+        cache_exercise = self.run_command()
+
+        self.assertEqual(
+            sorted(call.args[0].pk for call in cache_exercise.call_args_list),
+            sorted(Exercise.with_translations.values_list('pk', flat=True)),
+        )
+        self.assertTrue(all(call.args[1] is False for call in cache_exercise.call_args_list))
+
+    def test_single_exercise_is_cached(self):
+        """--exercise-id caches only that exercise, --force is passed on"""
+        exercise = Exercise.with_translations.first()
+
+        cache_exercise = self.run_command('--exercise-id', str(exercise.pk), '--force')
+
+        cache_exercise.assert_called_once()
+        self.assertEqual(cache_exercise.call_args.args[0], exercise)
+        self.assertIs(cache_exercise.call_args.args[1], True)
 
 
 class TestHealthCheckManagementCommands(WgerTestCase):

@@ -209,13 +209,10 @@ class TrophyService:
         trophies = trophies.order_by('order', 'name')
 
         # Get user's earned trophies
-        earned = {
-            ut.trophy_id: ut
-            for ut in UserTrophy.objects.filter(
-                user=user,
-                trophy__is_repeatable=include_repeatable,
-            ).select_related('trophy')
-        }
+        earned_qs = UserTrophy.objects.filter(user=user)
+        if not include_repeatable:
+            earned_qs = earned_qs.filter(trophy__is_repeatable=False)
+        earned = {ut.trophy_id: ut for ut in earned_qs.select_related('trophy')}
 
         for trophy in trophies:
             user_trophy = earned.get(trophy.id)
@@ -292,6 +289,31 @@ class TrophyService:
         return False
 
     @classmethod
+    def get_active_users(cls):
+        """Users who logged in within TROPHIES_INACTIVE_USER_DAYS"""
+        inactive_threshold = timezone.now() - timedelta(days=TROPHIES_INACTIVE_USER_DAYS)
+        return User.objects.filter(last_login__gte=inactive_threshold)
+
+    @classmethod
+    def evaluate_trophies_for_users(cls, users) -> Dict[str, int]:
+        """
+        Evaluate the unearned trophies of each user, an error only skips that user
+
+        Returns:
+            Dict with counts: {'users_processed': N, 'trophies_awarded': M}
+        """
+        users_processed = 0
+        trophies_awarded = 0
+        for user in users.iterator():
+            try:
+                trophies_awarded += len(cls.evaluate_all_trophies(user))
+                users_processed += 1
+            except Exception as e:
+                logger.error(f'Error evaluating trophies for user {user.id}: {e}', exc_info=True)
+
+        return {'users_processed': users_processed, 'trophies_awarded': trophies_awarded}
+
+    @classmethod
     def reevaluate_trophies(
         cls,
         trophy_ids: Optional[List[int]] = None,
@@ -320,9 +342,7 @@ class TrophyService:
         if user_ids:
             users = User.objects.filter(id__in=user_ids)
         else:
-            # Get active users only
-            inactive_threshold = timezone.now() - timedelta(days=TROPHIES_INACTIVE_USER_DAYS)
-            users = User.objects.filter(last_login__gte=inactive_threshold)
+            users = cls.get_active_users()
 
         users_checked = 0
         trophies_awarded = 0

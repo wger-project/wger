@@ -307,7 +307,6 @@ MFA_PASSKEY_SIGNUP_ENABLED = False
 #
 # Social account providers
 #
-ACCOUNT_LOGOUT_ON_GET = True
 SOCIALACCOUNT_LOGIN_ON_GET = True
 SOCIALACCOUNT_QUERY_EMAIL = True
 
@@ -555,6 +554,17 @@ REST_FRAMEWORK = {
         # exercise, translation) to stop scripts from bulk-creating exercises. Only
         # POSTs are throttled, reads and edits are not (see CreateScopedRateThrottle).
         'exercise_create': '20/hour',
+
+        # Uploads of exercise images and videos, POSTs only. Caps the disk space
+        # a single contributor can fill per day.
+        'exercise_image_upload': '50/day',
+        'exercise_video_upload': '10/day',
+
+        # Language check of exercise descriptions, also open to anonymous callers
+        'language_check': '30/min',
+
+        # Guest accounts with demo data (core:user:demo-entries), per IP
+        'demo_entries': '10/day',
     },
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }

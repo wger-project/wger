@@ -131,6 +131,24 @@ class LogItemApiTestCase(BaseTestCase, ApiBaseTestCase):
         self.assertEqual(LogItem.objects.count(), count_before + 1)
         self.assertEqual(str(LogItem.objects.get(pk=response.json()['id']).plan_id), PLAN_OWNED)
 
+    def test_post_with_comment(self):
+        self.authenticate('test')
+
+        response = self.client.post(
+            self.url,
+            data={
+                'plan': PLAN_OWNED,
+                'ingredient': 1,
+                'amount': 100,
+                'datetime': '2016-05-16T10:00:00Z',
+                'comment': 'Fasting day',
+            },
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.json()['comment'], 'Fasting day')
+        self.assertEqual(LogItem.objects.get(pk=response.json()['id']).comment, 'Fasting day')
+
     def test_post_to_other_users_plan(self):
         """A diary entry cannot be written into somebody else's plan"""
         self.authenticate('test')

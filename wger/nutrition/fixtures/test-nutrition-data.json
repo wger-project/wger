@@ -7,7 +7,14 @@
             "user": 2,
             "creation_date": "2012-09-22",
             "start": "2012-09-22",
-            "end": null
+            "end": null,
+            "only_logging": false,
+            "goal_energy": null,
+            "goal_protein": null,
+            "goal_carbohydrates": null,
+            "goal_fiber": null,
+            "goal_fat": null,
+            "has_goal_calories": false
         }
     },
     {
@@ -18,7 +25,14 @@
             "user": 1,
             "creation_date": "2012-10-29",
             "start": "2012-11-01",
-            "end": "2012-11-30"
+            "end": "2012-11-30",
+            "only_logging": false,
+            "goal_energy": null,
+            "goal_protein": null,
+            "goal_carbohydrates": null,
+            "goal_fiber": null,
+            "goal_fat": null,
+            "has_goal_calories": false
         }
     },
     {
@@ -29,7 +43,14 @@
             "user": 1,
             "creation_date": "2012-11-09",
             "start": "2012-11-09",
-            "end": null
+            "end": null,
+            "only_logging": false,
+            "goal_energy": null,
+            "goal_protein": null,
+            "goal_carbohydrates": null,
+            "goal_fiber": null,
+            "goal_fat": null,
+            "has_goal_calories": false
         }
     },
     {
@@ -40,7 +61,14 @@
             "user": 2,
             "creation_date": "2012-11-12",
             "start": "2012-11-12",
-            "end": null
+            "end": null,
+            "only_logging": false,
+            "goal_energy": null,
+            "goal_protein": null,
+            "goal_carbohydrates": null,
+            "goal_fiber": null,
+            "goal_fat": null,
+            "has_goal_calories": false
         }
     },
     {
@@ -51,7 +79,14 @@
             "user": 1,
             "creation_date": "2012-11-19",
             "start": "2012-12-01",
-            "end": "2012-12-31"
+            "end": "2012-12-31",
+            "only_logging": false,
+            "goal_energy": null,
+            "goal_protein": null,
+            "goal_carbohydrates": null,
+            "goal_fiber": null,
+            "goal_fat": null,
+            "has_goal_calories": false
         }
     },
     {
@@ -60,7 +95,8 @@
         "fields": {
             "time": null,
             "plan": "cc000000-0000-0000-0000-000000000001",
-            "order": 1
+            "order": 1,
+            "name": ""
         }
     },
     {
@@ -69,7 +105,8 @@
         "fields": {
             "time": "07:00:00",
             "plan": "11111111-1111-1111-1111-000000000004",
-            "order": 1
+            "order": 1,
+            "name": ""
         }
     },
     {
@@ -78,7 +115,8 @@
         "fields": {
             "time": "08:00:00",
             "plan": "cc000000-0000-0000-0000-000000000002",
-            "order": 1
+            "order": 1,
+            "name": ""
         }
     },
     {
@@ -87,7 +125,8 @@
         "fields": {
             "time": "08:00:00",
             "plan": "11111111-1111-1111-1111-000000000003",
-            "order": 1
+            "order": 1,
+            "name": ""
         }
     },
     {
@@ -96,7 +135,8 @@
         "fields": {
             "time": "08:00:00",
             "plan": "cc000000-0000-0000-0000-000000000002",
-            "order": 1
+            "order": 1,
+            "name": ""
         }
     },
     {
@@ -105,7 +145,8 @@
         "fields": {
             "time": "08:00:00",
             "plan": "11111111-1111-1111-1111-000000000005",
-            "order": 1
+            "order": 1,
+            "name": ""
         }
     },
     {
@@ -114,7 +155,8 @@
         "fields": {
             "time": "08:02:00",
             "plan": "11111111-1111-1111-1111-000000000004",
-            "order": 1
+            "order": 1,
+            "name": ""
         }
     },
     {
@@ -123,7 +165,8 @@
         "fields": {
             "time": "10:00:00",
             "plan": "cc000000-0000-0000-0000-000000000002",
-            "order": 1
+            "order": 1,
+            "name": ""
         }
     },
     {
@@ -132,7 +175,8 @@
         "fields": {
             "time": "10:00:00",
             "plan": "11111111-1111-1111-1111-000000000004",
-            "order": 1
+            "order": 1,
+            "name": ""
         }
     },
     {
@@ -141,7 +185,8 @@
         "fields": {
             "time": "19:02:00",
             "plan": "11111111-1111-1111-1111-000000000004",
-            "order": 1
+            "order": 1,
+            "name": ""
         }
     },
     {
@@ -150,7 +195,8 @@
         "fields": {
             "time": "22:00:00",
             "plan": "11111111-1111-1111-1111-000000000004",
-            "order": 1
+            "order": 1,
+            "name": ""
         }
     },
     {
@@ -160,7 +206,8 @@
             "ingredient": 1,
             "amount": 200,
             "meal": "aa000000-0000-0000-0000-000000000001",
-            "order": 1
+            "order": 1,
+            "weight_unit": null
         }
     },
     {
@@ -170,7 +217,8 @@
             "ingredient": 1,
             "amount": 200,
             "meal": "aa000000-0000-0000-0000-000000000001",
-            "order": 1
+            "order": 1,
+            "weight_unit": null
         }
     },
     {
@@ -180,7 +228,8 @@
             "ingredient": 1,
             "amount": 200,
             "meal": "aa000000-0000-0000-0000-000000000001",
-            "order": 1
+            "order": 1,
+            "weight_unit": null
         }
     },
     {
@@ -190,7 +239,8 @@
             "ingredient": 4,
             "amount": 300,
             "meal": "aa000000-0000-0000-0000-000000000003",
-            "order": 1
+            "order": 1,
+            "weight_unit": null
         }
     },
     {
@@ -200,7 +250,8 @@
             "ingredient": 2,
             "amount": 100,
             "meal": "22222222-2222-2222-2222-000000000008",
-            "order": 1
+            "order": 1,
+            "weight_unit": null
         }
     },
     {
@@ -210,7 +261,8 @@
             "ingredient": 5,
             "amount": 100,
             "meal": "22222222-2222-2222-2222-000000000008",
-            "order": 1
+            "order": 1,
+            "weight_unit": null
         }
     },
     {
@@ -220,7 +272,8 @@
             "ingredient": 3,
             "amount": 300,
             "meal": "22222222-2222-2222-2222-000000000007",
-            "order": 1
+            "order": 1,
+            "weight_unit": null
         }
     },
     {
@@ -230,7 +283,8 @@
             "ingredient": 1,
             "amount": 101,
             "meal": "22222222-2222-2222-2222-000000000009",
-            "order": 1
+            "order": 1,
+            "weight_unit": null
         }
     },
     {
@@ -240,7 +294,8 @@
             "ingredient": 2,
             "amount": 100,
             "meal": "22222222-2222-2222-2222-000000000009",
-            "order": 1
+            "order": 1,
+            "weight_unit": null
         }
     },
     {
@@ -250,7 +305,8 @@
             "ingredient": 3,
             "amount": 100,
             "meal": "22222222-2222-2222-2222-000000000002",
-            "order": 1
+            "order": 1,
+            "weight_unit": null
         }
     },
     {
@@ -260,7 +316,8 @@
             "ingredient": 4,
             "amount": 200,
             "meal": "22222222-2222-2222-2222-000000000010",
-            "order": 1
+            "order": 1,
+            "weight_unit": null
         }
     },
     {
@@ -270,7 +327,8 @@
             "ingredient": 4,
             "amount": 200,
             "meal": "22222222-2222-2222-2222-000000000010",
-            "order": 1
+            "order": 1,
+            "weight_unit": null
         }
     },
     {
@@ -280,7 +338,8 @@
             "ingredient": 3,
             "amount": 100,
             "meal": "22222222-2222-2222-2222-000000000007",
-            "order": 1
+            "order": 1,
+            "weight_unit": null
         }
     },
     {
@@ -290,7 +349,8 @@
             "ingredient": 6,
             "amount": 30,
             "meal": "22222222-2222-2222-2222-000000000007",
-            "order": 1
+            "order": 1,
+            "weight_unit": null
         }
     },
     {
@@ -300,7 +360,8 @@
             "ingredient": 3,
             "amount": 150,
             "meal": "22222222-2222-2222-2222-000000000010",
-            "order": 1
+            "order": 1,
+            "weight_unit": null
         }
     },
     {
@@ -310,7 +371,8 @@
             "ingredient": 1,
             "amount": 500,
             "meal": "22222222-2222-2222-2222-000000000011",
-            "order": 1
+            "order": 1,
+            "weight_unit": null
         }
     },
     {
@@ -320,7 +382,8 @@
             "ingredient": 6,
             "amount": 100,
             "meal": "22222222-2222-2222-2222-000000000006",
-            "order": 1
+            "order": 1,
+            "weight_unit": null
         }
     },
     {
@@ -330,7 +393,8 @@
             "ingredient": 4,
             "amount": 100,
             "meal": "22222222-2222-2222-2222-000000000006",
-            "order": 1
+            "order": 1,
+            "weight_unit": null
         }
     },
     {
@@ -340,7 +404,8 @@
             "ingredient": 3,
             "amount": 100,
             "meal": "22222222-2222-2222-2222-000000000006",
-            "order": 1
+            "order": 1,
+            "weight_unit": null
         }
     },
     {
@@ -350,7 +415,8 @@
             "ingredient": 2,
             "amount": 100,
             "meal": "22222222-2222-2222-2222-000000000006",
-            "order": 1
+            "order": 1,
+            "weight_unit": null
         }
     },
     {
@@ -360,7 +426,8 @@
             "ingredient": 1,
             "amount": 100,
             "meal": "22222222-2222-2222-2222-000000000006",
-            "order": 1
+            "order": 1,
+            "weight_unit": null
         }
     }
 ]

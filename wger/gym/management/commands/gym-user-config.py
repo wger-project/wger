@@ -13,16 +13,10 @@
 # You should have received a copy of the GNU Affero General Public License
 
 # Django
-from django.contrib.auth.models import User
-from django.core.exceptions import ObjectDoesNotExist
 from django.core.management.base import BaseCommand
 
 # wger
-from wger.gym.helpers import is_any_gym_admin
-from wger.gym.models import (
-    GymAdminConfig,
-    GymUserConfig,
-)
+from wger.gym.helpers import create_missing_gym_configs
 
 
 class Command(BaseCommand):
@@ -33,26 +27,4 @@ class Command(BaseCommand):
     help = 'Check that all gym trainers and users have configurations'
 
     def handle(self, **options):
-        """
-        Process all users
-        """
-
-        for user in User.objects.all():
-            if is_any_gym_admin(user):
-                try:
-                    user.gymadminconfig
-                except ObjectDoesNotExist:
-                    config = GymAdminConfig()
-                    config.user = user
-                    config.gym = user.userprofile.gym
-                    config.save()
-
-            else:
-                if user.userprofile.gym_id:
-                    try:
-                        user.gymuserconfig
-                    except ObjectDoesNotExist:
-                        config = GymUserConfig()
-                        config.user = user
-                        config.gym = user.userprofile.gym
-                        config.save()
+        create_missing_gym_configs()
