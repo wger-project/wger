@@ -46,6 +46,16 @@ class TestMakeUri(unittest.TestCase):
             'https://api.example.com/api/v2/test/',
         )
 
+        # Test server_url with trailing slash, with and without a path
+        self.assertEqual(
+            make_uri('test', server_url='https://api.example.com/'),
+            'https://api.example.com/api/v2/test/',
+        )
+        self.assertEqual(
+            make_uri('test', server_url='https://example.com/wger/'),
+            'https://example.com/wger/api/v2/test/',
+        )
+
         # Test with id
         self.assertEqual(
             make_uri('test', object_id=123),
