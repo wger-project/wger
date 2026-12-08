@@ -45,13 +45,8 @@ patterns_plan = [
         ReactView.as_view(login_required=True),
         name='view',
     ),
-    # The nutrition diary pages are React routes too (/<plan>/diary and /<plan>/<date>),
-    # so they need to load when opened directly, e.g. from a new tab or a bookmark
-    path(
-        '<uuid:id>/diary/',
-        ReactView.as_view(login_required=True),
-        name='diary',
-    ),
+    # The nutrition diary page is a React route too (/<plan>/<date>),
+    # so it needs to load when opened directly, e.g. from a new tab or a bookmark
     re_path(
         r'^(?P<id>[0-9a-f-]+)/(?P<date>\d{4}-\d{2}-\d{2})/$',
         ReactView.as_view(login_required=True),

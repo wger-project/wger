@@ -15,14 +15,19 @@
 # Standard Library
 import datetime
 import random
+from unittest import mock
 
 # Django
 from django.contrib.auth.models import User
 from django.contrib.sessions.models import Session
+from django.core.cache import cache
 from django.core.management import call_command
 from django.http import HttpRequest
 from django.urls import reverse
 from django.utils import timezone
+
+# Third Party
+from rest_framework.settings import api_settings
 
 # wger
 from wger.core.demo import (
@@ -40,6 +45,7 @@ from wger.measurements.models import (
     Measurement,
 )
 from wger.nutrition.models import (
+    LogItem,
     Meal,
     NutritionPlan,
 )
@@ -57,7 +63,11 @@ class DemoUserTestCase(WgerTestCase):
         """
         return User.objects.filter(userprofile__is_temporary=1).count()
 
-    def test_anonymous_request_creates_no_session(self):
+    @mock.patch(
+        'wger.software.views.fetch_github_stats',
+        return_value={'nr_users': 1, 'nr_exercises': 1, 'nr_ingredients': 1, 'nr_stars': 1},
+    )
+    def test_anonymous_request_creates_no_session(self, mock_stats):
         """
         Reading a public page without logging in creates no session row
         """
@@ -104,19 +114,52 @@ class DemoUserTestCase(WgerTestCase):
         # Routine
         self.assertEqual(Routine.objects.filter(user=user).count(), 4)
         self.assertGreater(Day.objects.filter(routine__user=user).count(), 5)
-        self.assertGreater(WorkoutLog.objects.filter(user=user).count(), 400)
+        logs = WorkoutLog.objects.filter(user=user)
+        self.assertTrue(logs.exists())
+        self.assertFalse(logs.filter(date__gt=timezone.now()).exists())
+        self.assertFalse(
+            logs.filter(date__lt=timezone.now() - datetime.timedelta(weeks=8, days=1)).exists()
+        )
 
         # Nutrition
         self.assertEqual(NutritionPlan.objects.filter(user=user).count(), 5)
         self.assertEqual(Meal.objects.filter(plan__user=user).count(), 20)
+        self.assertEqual(LogItem.objects.filter(plan__user=user).count(), 5 * 30 * 3)
 
         # Body weight
         self.assertEqual(Measurement.body_weight_for(user).count(), 40)
 
+        # Other measurements
+        self.assertEqual(Category.objects.filter(user=user, is_official=False).count(), 4)
+        self.assertEqual(
+            Measurement.objects.filter(category__user=user, category__is_official=False).count(),
+            4 * 10,
+        )
+
+    def test_demo_entries_are_throttled_per_ip(self):
+        """
+        Requests without a session above the demo_entries rate create neither
+        a guest account nor demo data and still redirect to the dashboard
+        """
+        cache.clear()
+        self.addCleanup(cache.clear)
+        url = reverse('core:user:demo-entries')
+        before = self.count_temp_users()
+
+        with (
+            mock.patch.dict(api_settings.DEFAULT_THROTTLE_RATES, {'demo_entries': '2/day'}),
+            mock.patch('wger.core.views.misc.create_demo_entries') as create_entries,
+        ):
+            responses = [self.client_class().get(url) for _ in range(3)]
+
+        self.assertEqual(create_entries.call_count, 2)
+        self.assertEqual(self.count_temp_users(), before + 2)
+        for response in responses:
+            self.assertRedirects(response, reverse('core:dashboard'), fetch_redirect_response=False)
+
     def test_demo_data_body_weight(self):
         """
-        Tests that the helper function that creates demo data does not filter out
-        existing dates for the weight entries
+        The demo data skips the days that already have a weight entry
         """
         self.client.get(reverse('core:dashboard'))
         self.assertEqual(self.count_temp_users(), 2)
@@ -136,7 +179,7 @@ class DemoUserTestCase(WgerTestCase):
         create_demo_entries(user)
 
         # Body weight
-        self.assertEqual(Measurement.body_weight_for(user).count(), 44)
+        self.assertEqual(Measurement.body_weight_for(user).count(), 40)
 
     def test_demo_user(self):
         """
@@ -237,3 +280,27 @@ class DemoUserTestCase(WgerTestCase):
         self.client.post(reverse('account_logout'))
 
         self.assertTrue(User.objects.filter(pk=regular.pk).exists())
+
+    def test_get_does_not_log_out(self):
+        """
+        A GET to the logout URL keeps the user logged in and the temporary account intact
+        """
+        temp_user = create_temporary_user(HttpRequest())
+        self.client.force_login(temp_user)
+
+        self.client.get(reverse('account_logout'))
+
+        self.assertTrue(User.objects.filter(pk=temp_user.pk).exists())
+        self.assertEqual(self.client.session.get('_auth_user_id'), str(temp_user.pk))
+
+    def test_get_shows_confirmation(self):
+        """
+        A GET to the logout URL shows a confirmation page with a POST form
+        """
+        admin = User.objects.get(username='admin')
+        self.client.force_login(admin)
+
+        response = self.client.get(reverse('account_logout'))
+
+        self.assertContains(response, 'method="post"')
+        self.assertEqual(self.client.session.get('_auth_user_id'), str(admin.pk))

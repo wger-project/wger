@@ -160,6 +160,7 @@ def delete(request, user_pk=None):
             not request.user.has_perm('gym.manage_gym')
             or not is_same_gym(request.user, user)
             or holds_gym_permission(user, 'manage_gym', 'gym_trainer', 'manage_gyms')
+            or holds_permissions_beyond(user, request.user)
         ):
             return HttpResponseForbidden()
     else:
@@ -263,17 +264,6 @@ def trainer_login(request, user_pk):
         return HttpResponseRedirect(
             reverse('gym:gym:user-list', kwargs={'pk': user.userprofile.gym_id})
         )
-
-
-def logout(request):
-    """
-    Logout the user. For temporary users, delete them.
-    """
-    user = request.user
-    django_logout(request)
-    if user.is_authenticated and user.userprofile.is_temporary:
-        user.delete()
-    return HttpResponseRedirect(reverse('core:user:login'))
 
 
 class WgerSignupView(AllauthSignupView):

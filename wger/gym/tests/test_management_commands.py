@@ -11,27 +11,25 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU Affero General Public License
+# Standard Library
+from importlib import import_module
+from unittest import mock
 
 # Django
-from django.core.management.base import BaseCommand
-
-# wger
-from wger.exercises.models import Translation
+from django.core.management import call_command
+from django.test import SimpleTestCase
 
 
-class Command(BaseCommand):
+class GymUserConfigCommandTestCase(SimpleTestCase):
     """
-    Read out the user submitted exercise.
-
-    Used to generate the AUTHORS file for a release
+    Tests the gym-user-config command
     """
 
-    help = 'Read out the user submitted exercise'
+    module = import_module('wger.gym.management.commands.gym-user-config')
 
-    def handle(self, **options):
-        exercises = Translation.objects.all()
-        usernames = []
-        for exercise in exercises:
-            if exercise.user not in usernames:
-                usernames.append(exercise.user)
-                self.stdout.write(exercise.user)
+    def test_creates_missing_configs(self):
+        """The command creates the missing configurations"""
+        with mock.patch.object(self.module, 'create_missing_gym_configs') as mock_create:
+            call_command('gym-user-config')
+
+        mock_create.assert_called_once_with()

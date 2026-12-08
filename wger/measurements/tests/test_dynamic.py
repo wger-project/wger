@@ -590,10 +590,15 @@ class ReconcileFailureTestCase(DynamicMeasurementTestCase):
             if category.pk == order[0]:
                 raise ValueError('boom')
 
-        with patch('wger.measurements.tasks.reconcile', side_effect=reconcile):
+        with (
+            patch('wger.measurements.tasks.reconcile', side_effect=reconcile),
+            self.assertLogs('wger.measurements.tasks', 'ERROR') as logs,
+        ):
             reconcile_all_dynamic_categories_task()
 
         self.assertEqual(seen, order)
+        self.assertEqual(len(logs.output), 1)
+        self.assertIn(str(order[0]), logs.output[0])
 
     def test_scheduled_reconcile_does_not_reach_the_request(self):
         """
@@ -602,9 +607,12 @@ class ReconcileFailureTestCase(DynamicMeasurementTestCase):
         """
         category = self.enable_bmi()
 
-        with patch(
-            'wger.measurements.dynamic.engine.reconcile_by_id',
-            side_effect=ValueError('boom'),
+        with (
+            patch(
+                'wger.measurements.dynamic.engine.reconcile_by_id',
+                side_effect=ValueError('boom'),
+            ),
+            self.assertLogs('wger.measurements.dynamic.engine', 'ERROR') as logs,
         ):
             with self.captureOnCommitCallbacks(execute=True):
                 Measurement.objects.create(
@@ -614,6 +622,7 @@ class ReconcileFailureTestCase(DynamicMeasurementTestCase):
                 )
 
         self.assertTrue(Category.objects.filter(pk=category.pk).exists())
+        self.assertIn(str(category.pk), logs.output[0])
 
 
 class SingleFlightSchedulingTestCase(DynamicMeasurementTestCase):

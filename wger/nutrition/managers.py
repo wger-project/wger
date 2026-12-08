@@ -42,12 +42,16 @@ class ApproximateCountQuerySet(QuerySet):
             return super(ApproximateCountQuerySet, self).count()
 
         if is_postgres_db() and not settings.TESTING:
-            cursor = connections[self.db].cursor()
-            cursor.execute(
-                "SELECT reltuples FROM pg_class WHERE relname = '%s';" % self.model._meta.db_table
-            )
+            with connections[self.db].cursor() as cursor:
+                cursor.execute(
+                    'SELECT reltuples FROM pg_class WHERE relname = %s',
+                    [self.model._meta.db_table],
+                )
+                row = cursor.fetchone()
 
-            return int(cursor.fetchone()[0])
+            # -1 (PostgreSQL 14+) means the table was never analyzed, the estimate is unknown
+            if row and row[0] >= 0:
+                return int(row[0])
 
         return super(ApproximateCountQuerySet, self).count()
 

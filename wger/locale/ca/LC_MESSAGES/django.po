@@ -8,15 +8,15 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-11-07 14:27+0100\n"
-"PO-Revision-Date: 2024-08-04 23:09+0000\n"
-"Last-Translator: Zixu Sun <zixu233@gmail.com>\n"
+"PO-Revision-Date: 2026-12-03 11:11+0000\n"
+"Last-Translator: Pol <snamor@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Catalan <https://hosted.weblate.org/projects/wger/web/ca/>\n"
 "Language: ca\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.7-dev\n"
+"X-Generator: Weblate 2026.12.1.dev0\n"
 
 #: config/models/gym_config.py:46 gym/templates/gym/list.html:56
 msgid "Default gym"
@@ -64,7 +64,7 @@ msgstr "Enregistreu-vos"
 
 #: core/forms.py:148
 msgid "Not set"
-msgstr ""
+msgstr "Sense establir"
 
 #: core/forms.py:152 core/forms.py:270 gym/views/export.py:62
 #: gym/views/gym.py:227
@@ -90,6 +90,8 @@ msgid ""
 "Used to decide which day a workout counts for. The mobile app reports it "
 "automatically."
 msgstr ""
+"S'utilitza per decidir a quin dia compta un entrenament. L'aplicació mòbil "
+"ho informa automàticament."
 
 #: core/forms.py:211
 msgid "Personal data"
@@ -162,10 +164,12 @@ msgstr "Confirma"
 msgid ""
 "Your account has no password. Type the username \"{username}\" to confirm."
 msgstr ""
+"El teu compte no té contrasenya. Escriu el nom d'usuari \"{username}\" per "
+"confirmar-ho."
 
 #: core/forms.py:344
 msgid "The entered username does not match"
-msgstr ""
+msgstr "El nom d'usuari introduït no coincideix"
 
 #: core/forms.py:372 weight/templates/import_csv_form.html:9
 msgid "Submit"
@@ -356,11 +360,11 @@ msgstr ""
 
 #: core/models/profile.py:391
 msgid "Enable trophies"
-msgstr ""
+msgstr "Activa els trofeus"
 
 #: core/models/profile.py:392
 msgid "Enable or disable the trophy system for this user"
-msgstr ""
+msgstr "Activa o desactiva el sistema de trofeus per a aquest usuari"
 
 #: core/models/profile.py:470
 msgid "The sum of all hours has to be 24"
@@ -376,7 +380,7 @@ msgstr "Temps"
 
 #: core/models/rep_unit.py:34
 msgid "Distance"
-msgstr ""
+msgstr "Distància"
 
 #: core/models/rep_unit.py:47 core/models/weight_unit.py:42
 #: core/templates/user/overview.html:266 core/views/user.py:709
@@ -394,7 +398,7 @@ msgstr "Tipus d'unitat"
 
 #: core/models/rep_unit.py:54
 msgid "The type of unit (repetitions, time, or distance)"
-msgstr ""
+msgstr "The type of unit (repetitions, time, or distance)"
 
 #: core/templates/403.html:4
 msgid "Forbidden!"
@@ -430,7 +434,7 @@ msgstr ""
 #: core/templates/account/email/email_confirmation_message.html:81
 #: core/templates/account/email/email_confirmation_message.txt:2
 msgid "Almost there!"
-msgstr ""
+msgstr "Ja quasi has arribat!"
 
 #: core/templates/account/email/email_confirmation_message.html:85
 #, python-format
@@ -447,10 +451,12 @@ msgid ""
 "Your email verification code is listed below. Please enter it in your open "
 "browser window."
 msgstr ""
+"El teu codi de verificació de correu electrònic es mostra a continuació. "
+"Introdueix-lo a la finestra oberta del navegador."
 
 #: core/templates/account/email/email_confirmation_message.html:100
 msgid "Please click the button below to confirm your email address."
-msgstr ""
+msgstr "Fes clic al botó següent per confirmar l'adreça electrònica."
 
 #: core/templates/account/email/email_confirmation_message.html:106
 msgid "Confirm email"
@@ -466,15 +472,19 @@ msgid_plural ""
 "The link is valid for %(expire_hours)s hours (until %(date)s, %(time)s). You "
 "can request a new one from your profile settings."
 msgstr[0] ""
+"L'enllaç és vàlid durant %(expire_hours)s hora (fins al %(date)s a les %"
+"(time)s). Pots sol·licitar-ne un de nou des de la configuració del perfil."
 msgstr[1] ""
+"L'enllaç és vàlid durant %(expire_hours)s hores (fins al %(date)s a les %"
+"(time)s). Pots sol·licitar-ne un de nou des de la configuració del perfil."
 
 #: core/templates/account/email/email_confirmation_message.html:119
 msgid "If the button doesn't work, copy and paste this link into your browser:"
-msgstr ""
+msgstr "Si el botó no funciona, copia i enganxa aquest enllaç al navegador:"
 
 #: core/templates/account/email/email_confirmation_message.html:128
 msgid "the wger Team"
-msgstr ""
+msgstr "l'equip de wger"
 
 #: core/templates/account/email/email_confirmation_message.txt:4
 #, python-format
@@ -488,7 +498,7 @@ msgstr ""
 #: core/templates/account/email/email_confirmation_message.txt:14
 #, python-format
 msgid "To confirm this is correct, go to %(activate_url)s"
-msgstr ""
+msgstr "Per confirmar que és correcte, ves a %(activate_url)s"
 
 #: core/templates/account/email_change.html:4
 #: core/templates/user/preferences.html:26
@@ -501,6 +511,9 @@ msgid ""
 "reminders. A new address only becomes active once you confirm it via the "
 "link sent to it."
 msgstr ""
+"La teva adreça electrònica s'utilitza per restablir la contrasenya i, "
+"opcionalment, per enviar-te recordatoris d'entrenament. Una adreça nova "
+"només s'activarà un cop l'hagis confirmat mitjançant l'enllaç que s'hi envia."
 
 #: core/templates/account/email_change.html:20
 msgid "Current email"
@@ -509,7 +522,7 @@ msgstr "Correu electrònic actual"
 #: core/templates/account/email_change.html:30
 #, python-format
 msgid "Pending confirmation: <strong>%(email)s</strong>"
-msgstr ""
+msgstr "Pendent de confirmació: <strong>%(email)s</strong>"
 
 #: core/templates/account/email_change.html:38
 msgid "Resend confirmation email"
@@ -544,15 +557,15 @@ msgstr "No teniu cap compte?"
 
 #: core/templates/account/login.html:104
 msgid "Faster sign in"
-msgstr ""
+msgstr "Inici de sessió més ràpid"
 
 #: core/templates/account/login.html:113
 msgid "Sign in with a passkey"
-msgstr ""
+msgstr "Inicia la sessió amb una clau d'accés"
 
 #: core/templates/account/login.html:120
 msgid "or sign in with"
-msgstr ""
+msgstr "o inicia la sessió amb"
 
 #: core/templates/account/password_reset.html:4
 msgid "Password Reset"
@@ -563,10 +576,12 @@ msgid ""
 "Forgotten your password? Enter your email address below, and we'll send you "
 "an email allowing you to reset it."
 msgstr ""
+"Has oblidat la contrasenya? Introdueix la teva adreça electrònica a "
+"continuació i t'enviarem un correu electrònic per restablir-la."
 
 #: core/templates/account/password_reset_from_key.html:4
 msgid "Bad Token"
-msgstr ""
+msgstr "Codi no vàlid"
 
 #: core/templates/account/password_reset_from_key.html:4
 #: core/templates/account/password_reset_from_key.html:19
@@ -580,6 +595,9 @@ msgid ""
 "used.  Please request a <a href=\"%(passwd_reset_url)s\">new password reset</"
 "a>."
 msgstr ""
+"L'enllaç per restablir la contrasenya no és vàlid, potser perquè ja s'ha fet "
+"servir. Sol·licita un  <a href=\"%(passwd_reset_url)s\">nou restabliment de "
+"contrasenya</a>."
 
 #: core/templates/account/password_reset_from_key_done.html:4
 msgid "Password reset complete"
@@ -595,7 +613,7 @@ msgstr "Entra"
 
 #: core/templates/account/signup.html:26
 msgid "Already have an account?"
-msgstr ""
+msgstr "Ja tens un compte?"
 
 #: core/templates/base.html:10
 #, python-format
@@ -633,17 +651,17 @@ msgstr "Esteu segur que voleu esborrar això? Aquesta acció no es pot desfer."
 #: core/templates/idp/oidc/authorization_form.html:9
 #: core/templates/idp/oidc/authorization_form.html:36
 msgid "Authorize"
-msgstr ""
+msgstr "Autoritza"
 
 #: core/templates/idp/oidc/authorization_form.html:24
 #, python-format
 msgid "%(client_name)s wants to access your %(site_name)s account."
-msgstr ""
+msgstr "%(client_name)s vol accedir al teu compte de %(site_name)s."
 
 #: core/templates/idp/oidc/authorization_form.html:42
 #: exercises/templates/history/overview.html:213
 msgid "Cancel"
-msgstr ""
+msgstr "Cancel·la"
 
 #: core/templates/language/overview.html:4 core/templates/navigation.html:345
 msgid "Languages"
@@ -719,7 +737,7 @@ msgstr "Entrenament"
 
 #: core/templates/navigation.html:36 core/templates/user/overview.html:24
 msgid "Routines"
-msgstr ""
+msgstr "Rutines"
 
 #: core/templates/navigation.html:44 core/templates/user/overview.html:79
 msgid "Calendar"
@@ -727,7 +745,7 @@ msgstr "Calendari"
 
 #: core/templates/navigation.html:53
 msgid "Measurements"
-msgstr ""
+msgstr "Mesures"
 
 #: core/templates/navigation.html:64 gallery/templates/images/overview.html:6
 msgid "Gallery"
@@ -736,7 +754,7 @@ msgstr "Galeria"
 #: core/templates/navigation.html:74 core/templates/navigation.html:404
 #: trophies/templates/trophies/overview.html:7
 msgid "Trophies"
-msgstr ""
+msgstr "Trofeus"
 
 #: core/templates/navigation.html:79
 msgid "Workout templates"
@@ -811,7 +829,7 @@ msgstr "Quant a aquest programari"
 
 #: core/templates/navigation.html:220 software/templates/about_us.html:5
 msgid "Support & Get Involved"
-msgstr ""
+msgstr "Suport i col·laboració"
 
 #: core/templates/navigation.html:226 software/templates/features.html:531
 msgid "REST API"
@@ -891,7 +909,7 @@ msgstr "Condicions del servei"
 
 #: core/templates/template.html:184 software/templates/features.html:598
 msgid "Browser language"
-msgstr ""
+msgstr "Idioma del navegador"
 
 #: core/templates/template_features.html:46 software/templates/features.html:9
 msgid "Features"
@@ -899,7 +917,7 @@ msgstr "Funcions"
 
 #: core/templates/user/api_key.html:4
 msgid "API access"
-msgstr ""
+msgstr "Accés a l'API"
 
 #: core/templates/user/api_key.html:9
 msgid ""
@@ -907,16 +925,22 @@ msgid ""
 "mechanism for client applications, the static API key is intended for "
 "personal scripts or one-off integrations."
 msgstr ""
+"Hi ha dues maneres d'autenticar-se a l'API: JWT és el mecanisme preferit per "
+"a les aplicacions client, i la clau d'API estàtica està pensada per a "
+"scripts personals o integracions puntuals."
 
 #: core/templates/user/api_key.html:16
 msgid "Long-lived refresh tokens"
-msgstr ""
+msgstr "Tokens d'actualització de llarga durada"
 
 #: core/templates/user/api_key.html:19
 msgid ""
 "Refresh tokens let scripts and CLI tools talk to the wger API using the JWT "
 "flow without logging in interactively each time."
 msgstr ""
+"Els tokens d'actualització permeten que els scripts i les eines de línia "
+"d'ordres es comuniquin amb l'API de wger mitjançant el flux JWT sense "
+"iniciar la sessió de manera interactiva cada vegada."
 
 #: core/templates/user/api_key.html:35
 msgid "Generate a new refresh token"
@@ -924,13 +948,15 @@ msgstr "Genera un nou token de refresc"
 
 #: core/templates/user/api_key.html:41
 msgid "Copy this token now."
-msgstr ""
+msgstr "Copia aquest token ara."
 
 #: core/templates/user/api_key.html:42
 msgid ""
 "It is shown only once. If you lose it, generate a new one and revoke the old "
 "session below."
 msgstr ""
+"Es mostra només una vegada. Si el perds, genera'n un de nou i revoca la "
+"sessió anterior a sota."
 
 #: core/templates/user/api_key.html:56
 #, python-format
@@ -941,7 +967,11 @@ msgid_plural ""
 "Refresh tokens expire %(days)s days after they were generated, unless you "
 "revoke them sooner."
 msgstr[0] ""
+"Els tokens d'actualització caduquen al cap de %(days)s dia d'haver-se "
+"generat, tret que els revoquis abans."
 msgstr[1] ""
+"Els tokens d'actualització caduquen al cap de %(days)s dies d'haver-se "
+"generat, tret que els revoquis abans."
 
 #: core/templates/user/api_key.html:68
 msgid "Created"
@@ -949,15 +979,15 @@ msgstr "Creat"
 
 #: core/templates/user/api_key.html:69
 msgid "Expires"
-msgstr ""
+msgstr "Caduca"
 
 #: core/templates/user/api_key.html:88
 msgid "Revoke"
-msgstr ""
+msgstr "Revoca"
 
 #: core/templates/user/api_key.html:106
 msgid "Revoke all refresh tokens"
-msgstr ""
+msgstr "Revoca tots els tokens d'actualització"
 
 #: core/templates/user/api_key.html:111
 msgid "JWT sessions"
@@ -965,7 +995,7 @@ msgstr "Sessions JWT"
 
 #: core/templates/user/api_key.html:124
 msgid "Revoke all JWT sessions"
-msgstr ""
+msgstr "Revoca totes les sessions JWT"
 
 #: core/templates/user/api_key.html:130
 #, python-format
@@ -980,13 +1010,24 @@ msgid_plural ""
 "sessions\n"
 "            "
 msgstr[0] ""
+"\n"
+"                Actualment hi ha <strong>%(counter)s</strong> sessió JWT "
+"activa\n"
+"            "
 msgstr[1] ""
+"\n"
+"                Actualment hi ha <strong>%(counter)s</strong> sessions JWT "
+"actives\n"
+"            "
 
 #: core/templates/user/api_key.html:139
 msgid ""
 "Revoking JWT sessions logs out every device that obtained a refresh token "
 "via the JWT login endpoint."
 msgstr ""
+"Revocar les sessions JWT tanca la sessió de tots els dispositius que han "
+"obtingut un token d'actualització mitjançant l'endpoint d'inici de sessió "
+"JWT."
 
 #: core/templates/user/api_key.html:144 core/templates/user/preferences.html:67
 msgid "API key"
@@ -1016,10 +1057,14 @@ msgid ""
 "            <code>Authorization</code> header to use it.\n"
 "        "
 msgstr ""
+"\n"
+"            Passa <code>Token %(key)s</code> a la capçalera\n"
+"            <code>Authorization</code> per fer-lo servir.\n"
+"        "
 
 #: core/templates/user/api_key.html:197
 msgid "Example with curl:"
-msgstr ""
+msgstr "Exemple amb curl:"
 
 #: core/templates/user/api_key.html:211 software/templates/features.html:536
 msgid "Documentation"
@@ -1031,21 +1076,23 @@ msgstr "Documentació de l'API"
 
 #: core/templates/user/app_auth_handoff.html:7
 msgid "Return to app"
-msgstr ""
+msgstr "Torna a l'aplicació"
 
 #: core/templates/user/app_auth_handoff.html:14
 msgid "Returning to the wger app…"
-msgstr ""
+msgstr "Tornant a l'aplicació de wger…"
 
 #: core/templates/user/app_auth_handoff.html:16
 msgid ""
 "If nothing happens, tap the button below. Make sure the wger app is "
 "installed on this device."
 msgstr ""
+"Si no passa res, toca el botó de sota. Assegura't que l'aplicació de wger "
+"està instal·lada en aquest dispositiu."
 
 #: core/templates/user/app_auth_handoff.html:23
 msgid "Tap to return to app"
-msgstr ""
+msgstr "Toca per tornar a l'aplicació"
 
 #: core/templates/user/connected_applications.html:4
 #: core/templates/user/preferences.html:75
@@ -1057,25 +1104,29 @@ msgid ""
 "These applications can use your account through the API. You gave them "
 "permission when you logged in with your wger account."
 msgstr ""
+"Aquestes aplicacions poden fer servir el teu compte mitjançant l'API. Els hi "
+"vas donar permís quan vas iniciar la sessió amb el teu compte de wger."
 
 #: core/templates/user/connected_applications.html:25
 #, python-format
 msgid "Access runs out on %(date)s if the application is not used again"
-msgstr ""
+msgstr "L'accés caduca el %(date)s si no es torna a fer servir l'aplicació"
 
 #: core/templates/user/connected_applications.html:49
 msgid "Disconnect"
-msgstr ""
+msgstr "Desconnecta"
 
 #: core/templates/user/connected_applications.html:57
 msgid ""
 "Disconnecting takes the access away immediately. The application can ask for "
 "it again, and you will be shown the same page you saw the first time."
 msgstr ""
+"La desconnexió revoca l'accés immediatament. L'aplicació el pot tornar a "
+"demanar i veuràs la mateixa pàgina que vas veure la primera vegada."
 
 #: core/templates/user/connected_applications.html:66
 msgid "No application has access to your account."
-msgstr ""
+msgstr "Cap aplicació no té accés al teu compte."
 
 #: core/templates/user/connected_applications.html:78
 msgid "Your account"
@@ -1086,6 +1137,9 @@ msgid ""
 "This list is about other applications using your wger account. To manage the "
 "accounts you use to log in to wger, see connected accounts in your settings."
 msgstr ""
+"Aquesta llista mostra altres aplicacions que fan servir el teu compte de "
+"wger. Per gestionar els comptes amb què inicies sessió a wger, consulta els "
+"comptes connectats a la configuració."
 
 #: core/templates/user/connected_applications.html:89
 msgid "Settings"
@@ -1318,7 +1372,7 @@ msgstr "Opcions"
 
 #: core/templates/user/preferences.html:19
 msgid "Account & security"
-msgstr ""
+msgstr "Compte i seguretat"
 
 #: core/templates/user/preferences.html:28
 msgid "Verified email"
@@ -1326,7 +1380,7 @@ msgstr "Correu electrònic verificat"
 
 #: core/templates/user/preferences.html:30
 msgid "Unverified email"
-msgstr ""
+msgstr "Correu no verificat"
 
 #: core/templates/user/preferences.html:37 core/views/user.py:721
 msgid "Change password"
@@ -1338,15 +1392,15 @@ msgstr "Estableix la contrasenya"
 
 #: core/templates/user/preferences.html:49
 msgid "Two-factor authentication"
-msgstr ""
+msgstr "Autenticació en dos factors"
 
 #: core/templates/user/preferences.html:51
 msgid "On"
-msgstr ""
+msgstr "Activat"
 
 #: core/templates/user/preferences.html:53
 msgid "Off"
-msgstr ""
+msgstr "Desactivat"
 
 #: core/templates/user/preferences.html:61
 msgid "Connected accounts"
@@ -1354,11 +1408,12 @@ msgstr "Comptes connectats"
 
 #: core/templates/user/preferences.html:84
 msgid "Danger zone"
-msgstr ""
+msgstr "Zona de perill"
 
 #: core/templates/user/preferences.html:89
 msgid "Your account and all training data will be permanently deleted."
 msgstr ""
+"El teu compte i totes les dades d'entrenament se suprimiran permanentment."
 
 #: core/templatetags/wger_extras.py:105 i18n.tpl:39
 msgid "kg"
@@ -1409,7 +1464,7 @@ msgstr ""
 #: core/views/oidc.py:130
 #, python-brace-format
 msgid "{name} no longer has access"
-msgstr ""
+msgstr "{name} ja no té accés"
 
 #: core/views/user.py:180
 #, python-brace-format
@@ -1446,20 +1501,20 @@ msgstr "Edita l'usuari"
 
 #: core/views/user.py:523
 msgid "API key was deleted"
-msgstr ""
+msgstr "S'ha suprimit la clau d'API"
 
 #: core/views/user.py:528
 msgid "All API sessions were revoked"
-msgstr ""
+msgstr "S'han revocat totes les sessions d'API"
 
 #: core/views/user.py:544
 msgid "Refresh token was revoked"
-msgstr ""
+msgstr "S'ha revocat el token d'actualització"
 
 #: core/views/user.py:552
 #, python-brace-format
 msgid "Revoked {count} refresh token(s)"
-msgstr ""
+msgstr "S'han revocat {count} token(s) d'actualització"
 
 #: core/views/user.py:707 gym/templates/gym/member_list.html:26
 #: gym/views/gym.py:168
@@ -1487,12 +1542,12 @@ msgstr "Nom alternatiu"
 
 #: exercises/models/muscle.py:48
 msgid "A more basic name for the muscle"
-msgstr ""
+msgstr "Un nom més senzill per al múscul"
 
 #: exercises/models/video.py:69
 #, python-format
 msgid "Maximum file size is %(size)sMB."
-msgstr ""
+msgstr "La mida màxima del fitxer és de %(size)s MB."
 
 #: exercises/models/video.py:75 exercises/models/video.py:84
 msgid "File is not a valid video"

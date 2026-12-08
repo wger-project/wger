@@ -86,15 +86,19 @@ class UserProfilePowerSyncTestCase(
         self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
 
     def test_unexpected_error_is_retryable(self):
-        """An unclassified exception returns 5xx, not a silent 200 drop."""
+        """An unclassified exception is logged and returns 5xx, not a silent 200 drop."""
         self.authenticate()
-        with mock.patch(
-            'wger.utils.powersync.PowerSyncHandler.dispatch',
-            side_effect=RuntimeError('boom'),
+        with (
+            mock.patch(
+                'wger.utils.powersync.PowerSyncHandler.dispatch',
+                side_effect=RuntimeError('boom'),
+            ),
+            self.assertLogs('wger.core.api.views', 'ERROR') as logs,
         ):
             response = self.push('PATCH', {'id': self.pk_owned, 'weight_unit': 'lb'})
 
         self.assertEqual(response.status_code, status.HTTP_500_INTERNAL_SERVER_ERROR)
+        self.assertIn('core_userprofile', logs.output[0])
 
     def test_raised_validation_error_is_permanent(self):
         """A ValidationError escaping save() is a permanent 200 reject, not a retry."""

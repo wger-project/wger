@@ -14,7 +14,14 @@
       "muscles_secondary": [
         3
       ],
-      "variation_group": "a1b2c3d4-0001-0000-0000-000000000001"
+      "variation_group": "a1b2c3d4-0001-0000-0000-000000000001",
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author": "",
+      "license_author_url": "",
+      "license_derivative_source_url": "",
+      "equipment": []
     }
   },
   {
@@ -32,7 +39,14 @@
         1,
         3
       ],
-      "variation_group": "a1b2c3d4-0001-0000-0000-000000000001"
+      "variation_group": "a1b2c3d4-0001-0000-0000-000000000001",
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author": "",
+      "license_author_url": "",
+      "license_derivative_source_url": "",
+      "equipment": []
     }
   },
   {
@@ -46,7 +60,15 @@
       "muscles": [
         1
       ],
-      "variation_group": "a1b2c3d4-0002-0000-0000-000000000002"
+      "variation_group": "a1b2c3d4-0002-0000-0000-000000000002",
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author": "",
+      "license_author_url": "",
+      "license_derivative_source_url": "",
+      "muscles_secondary": [],
+      "equipment": []
     }
   },
   {
@@ -61,7 +83,14 @@
         1
       ],
       "muscles_secondary": [],
-      "variation_group": "a1b2c3d4-0002-0000-0000-000000000002"
+      "variation_group": "a1b2c3d4-0002-0000-0000-000000000002",
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author": "",
+      "license_author_url": "",
+      "license_derivative_source_url": "",
+      "equipment": []
     }
   },
   {
@@ -73,7 +102,15 @@
       "created": "2002-08-15T00:00:00+01:00",
       "last_update": "2008-08-08T08:08:08+01:00",
       "muscles": [],
-      "variation_group": null
+      "variation_group": null,
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author": "",
+      "license_author_url": "",
+      "license_derivative_source_url": "",
+      "muscles_secondary": [],
+      "equipment": []
     }
   },
   {
@@ -85,7 +122,15 @@
       "created": "2002-08-15T00:00:00+01:00",
       "last_update": "2008-08-08T08:08:08+01:00",
       "muscles": [],
-      "variation_group": null
+      "variation_group": null,
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author": "",
+      "license_author_url": "",
+      "license_derivative_source_url": "",
+      "muscles_secondary": [],
+      "equipment": []
     }
   },
   {
@@ -97,7 +142,15 @@
       "created": "2002-08-15T00:00:00+01:00",
       "last_update": "2008-08-08T08:08:08+01:00",
       "muscles": [],
-      "variation_group": null
+      "variation_group": null,
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author": "",
+      "license_author_url": "",
+      "license_derivative_source_url": "",
+      "muscles_secondary": [],
+      "equipment": []
     }
   },
   {
@@ -109,7 +162,15 @@
       "created": "2002-08-15T00:00:00+01:00",
       "last_update": "2008-08-08T08:08:08+01:00",
       "muscles": [],
-      "variation_group": null
+      "variation_group": null,
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author": "",
+      "license_author_url": "",
+      "license_derivative_source_url": "",
+      "muscles_secondary": [],
+      "equipment": []
     }
   },
   {
@@ -123,7 +184,13 @@
       "description_source": "Lorem ipsum dolor sit amet",
       "name": "An exercise",
       "created": "2002-08-15T00:00:00+01:00",
-      "last_update": "2008-08-08T08:08:08+01:00"
+      "last_update": "2008-08-08T08:08:08+01:00",
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author": "",
+      "license_author_url": "",
+      "license_derivative_source_url": ""
     }
   },
   {
@@ -137,7 +204,13 @@
       "description_source": "",
       "name": "Very cool exercise",
       "created": "2022-01-10T00:00:00+01:00",
-      "last_update": "2022-02-02T06:45:11+01:00"
+      "last_update": "2022-02-02T06:45:11+01:00",
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author": "",
+      "license_author_url": "",
+      "license_derivative_source_url": ""
     }
   },
   {
@@ -151,7 +224,13 @@
       "description_source": "",
       "name": "Boring exercise",
       "created": "2022-01-10T00:00:00+01:00",
-      "last_update": "2022-02-02T06:45:11+01:00"
+      "last_update": "2022-02-02T06:45:11+01:00",
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author": "",
+      "license_author_url": "",
+      "license_derivative_source_url": ""
     }
   },
   {
@@ -166,7 +245,12 @@
       "license_author": "test",
       "name": "Pending exercise",
       "created": "2022-01-10T00:00:00+01:00",
-      "last_update": "2022-02-02T06:45:11+01:00"
+      "last_update": "2022-02-02T06:45:11+01:00",
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author_url": "",
+      "license_derivative_source_url": ""
     }
   },
   {
@@ -181,7 +265,12 @@
       "license_author": "test",
       "name": "Test exercise 123",
       "created": "2022-01-10T00:00:00+01:00",
-      "last_update": "2022-02-02T06:45:11+01:00"
+      "last_update": "2022-02-02T06:45:11+01:00",
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author_url": "",
+      "license_derivative_source_url": ""
     }
   },
   {
@@ -196,7 +285,12 @@
       "license_author": "test",
       "name": "Some other exercise",
       "created": "2022-01-10T00:00:00+01:00",
-      "last_update": "2022-02-02T06:45:11+01:00"
+      "last_update": "2022-02-02T06:45:11+01:00",
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author_url": "",
+      "license_derivative_source_url": ""
     }
   },
   {
@@ -210,7 +304,13 @@
       "description_source": "",
       "name": "Weitere Testübung",
       "created": "2022-01-10T00:00:00+01:00",
-      "last_update": "2022-02-02T06:45:11+01:00"
+      "last_update": "2022-02-02T06:45:11+01:00",
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author": "",
+      "license_author_url": "",
+      "license_derivative_source_url": ""
     }
   },
   {
@@ -224,7 +324,13 @@
       "description_source": "",
       "name": "Needed for demo user",
       "created": "2022-01-10T00:00:00+01:00",
-      "last_update": "2022-02-02T06:45:11+01:00"
+      "last_update": "2022-02-02T06:45:11+01:00",
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author": "",
+      "license_author_url": "",
+      "license_derivative_source_url": ""
     }
   },
   {
@@ -238,7 +344,13 @@
       "description_source": "",
       "name": "Needed for demo user",
       "created": "2022-01-10T00:00:00+01:00",
-      "last_update": "2022-02-02T06:45:11+01:00"
+      "last_update": "2022-02-02T06:45:11+01:00",
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author": "",
+      "license_author_url": "",
+      "license_derivative_source_url": ""
     }
   },
   {
@@ -252,7 +364,13 @@
       "description_source": "",
       "name": "Needed for demo user",
       "created": "2022-01-10T00:00:00+01:00",
-      "last_update": "2022-02-02T06:45:11+01:00"
+      "last_update": "2022-02-02T06:45:11+01:00",
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author": "",
+      "license_author_url": "",
+      "license_derivative_source_url": ""
     }
   },
   {
@@ -266,7 +384,13 @@
       "description_source": "",
       "name": "Needed for demo user",
       "created": "2022-01-10T00:00:00+01:00",
-      "last_update": "2022-02-02T06:45:11+01:00"
+      "last_update": "2022-02-02T06:45:11+01:00",
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author": "",
+      "license_author_url": "",
+      "license_derivative_source_url": ""
     }
   },
   {

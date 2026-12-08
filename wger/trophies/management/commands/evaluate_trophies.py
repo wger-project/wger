@@ -59,14 +59,6 @@ class Command(BaseCommand):
             help='Evaluate all trophies for all active users',
         )
 
-        parser.add_argument(
-            '--force-reevaluate',
-            action='store_true',
-            dest='force_reevaluate',
-            default=False,
-            help='Re-evaluate all trophies, including already earned ones',
-        )
-
     def handle(self, **options):
         """
         Process the trophy evaluation based on provided options.
@@ -75,7 +67,6 @@ class Command(BaseCommand):
         username = options['username']
         trophy_id = options['trophy_id']
         evaluate_all = options['all']
-        force_reevaluate = options['force_reevaluate']
 
         # Validate that at least one option is provided
         if not username and not trophy_id and not evaluate_all:
@@ -106,8 +97,8 @@ class Command(BaseCommand):
                     self.style.SUCCESS(f'\nEvaluation complete: {len(awarded)} trophy(ies) awarded')
                 )
 
-        # Case 2: Evaluate a specific trophy for all users (or force re-evaluation)
-        elif trophy_id or evaluate_all or force_reevaluate:
+        # Case 2: Evaluate a specific trophy or all trophies for all active users
+        else:
             trophy_ids = None
             if trophy_id:
                 # Validate trophy exists
@@ -137,6 +128,3 @@ class Command(BaseCommand):
                         f'  Trophies awarded: {results["trophies_awarded"]}'
                     )
                 )
-
-        # Case 3: Force re-evaluation (handled above)
-        # The force_reevaluate flag is implicit in using reevaluate_trophies method

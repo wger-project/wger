@@ -12,24 +12,12 @@
 #
 # You should have received a copy of the GNU Affero General Public License
 
-# Standard Library
-import datetime
-import logging
-import random
-
 # Django
 from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand
-from django.utils import timezone
 
 # wger
-from wger.measurements.models import (
-    Category,
-    Measurement,
-)
-
-
-logger = logging.getLogger(__name__)
+from wger.measurements.generators import generate_body_weight
 
 
 class Command(BaseCommand):
@@ -59,34 +47,10 @@ class Command(BaseCommand):
     def handle(self, **options):
         self.stdout.write(f'** Generating {options["nr_entries"]} weight entries per user')
 
-        base_weight = 80
-
         users = (
             [User.objects.get(pk=options['user_id'])] if options['user_id'] else User.objects.all()
         )
 
-        print(f'** Generating {options["nr_entries"]} weight entries per user')
-
         for user in users:
-            new_entries = []
             self.stdout.write(f'   - generating for {user.username}')
-
-            category = Category.get_or_create_body_weight(
-                user,
-                unit=user.userprofile.weight_unit,
-            )
-            existing_entries = [i.date for i in Measurement.objects.filter(category=category)]
-
-            # Weight entries
-            for i in range(options['nr_entries']):
-                creation_date = timezone.now() - datetime.timedelta(days=i)
-                if creation_date not in existing_entries:
-                    entry = Measurement(
-                        category=category,
-                        value=base_weight + 0.5 * i + random.randint(1, 3),
-                        date=creation_date,
-                    )
-                    new_entries.append(entry)
-
-            # Bulk-create the weight entries
-            Measurement.objects.bulk_create(new_entries)
+            generate_body_weight(user, options['nr_entries'])

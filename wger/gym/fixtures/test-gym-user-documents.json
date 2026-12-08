@@ -9,7 +9,8 @@
             "original_name": "something_else.pdf",
             "member": 14,
             "user": 4,
-            "document": "gym/documents/1/14/4828abd8-e77b-4f79-a4cf-edd69bbd5df8"
+            "document": "gym/documents/1/14/4828abd8-e77b-4f79-a4cf-edd69bbd5df8",
+            "note": null
         }
     },
     {
@@ -22,7 +23,8 @@
             "original_name": "1234567890_abcdefghijk.jpg",
             "member": 14,
             "user": 5,
-            "document": "gym/documents/1/6/f61d54d5-627d-4fd3-86a7-ac549d76b4e6"
+            "document": "gym/documents/1/6/f61d54d5-627d-4fd3-86a7-ac549d76b4e6",
+            "note": null
         }
     },
     {
@@ -35,7 +37,8 @@
             "original_name": "upload.txt",
             "member": 14,
             "user": 5,
-            "document": "gym/documents/1/6/34c507d8-b8e3-4f7b-823c-693c1d80c0c3"
+            "document": "gym/documents/1/6/34c507d8-b8e3-4f7b-823c-693c1d80c0c3",
+            "note": null
         }
     }
 ]

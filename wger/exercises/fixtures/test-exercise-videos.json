@@ -13,7 +13,14 @@
       "duration": "13.5",
       "codec": "h264",
       "created": "2023-08-10T00:00:00+01:00",
-      "last_update": "2023-08-10T00:00:00+01:00"
+      "last_update": "2023-08-10T00:00:00+01:00",
+      "license_title": "",
+      "license_object_url": "",
+      "license_author_url": "",
+      "license_derivative_source_url": "",
+      "uuid": "f5bf57dd-729e-48c3-834b-59f65f685f7c",
+      "size": 0,
+      "codec_long": ""
     }
   },
   {
@@ -29,7 +36,15 @@
       "duration": "20",
       "codec": "h264",
       "created": "2023-08-10T00:00:00+01:00",
-      "last_update": "2023-08-10T00:00:00+01:00"
+      "last_update": "2023-08-10T00:00:00+01:00",
+      "license_title": "",
+      "license_object_url": "",
+      "license_author": "",
+      "license_author_url": "",
+      "license_derivative_source_url": "",
+      "uuid": "814bc18d-1fd6-4299-8ceb-0425c72885ce",
+      "size": 0,
+      "codec_long": ""
     }
   },
   {
@@ -45,7 +60,15 @@
       "duration": "120.1465",
       "codec": "h264",
       "created": "2023-08-10T00:00:00+01:00",
-      "last_update": "2023-08-10T00:00:00+01:00"
+      "last_update": "2023-08-10T00:00:00+01:00",
+      "license_title": "",
+      "license_object_url": "",
+      "license_author": "",
+      "license_author_url": "",
+      "license_derivative_source_url": "",
+      "uuid": "d45288ad-c76e-40d4-89cd-696861594cd0",
+      "size": 0,
+      "codec_long": ""
     }
   }
 ]

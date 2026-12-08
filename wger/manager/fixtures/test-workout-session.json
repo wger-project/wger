@@ -8,7 +8,8 @@
             "routine": 1,
             "datetime_end": "2025-10-01T18:30:00Z",
             "user": 1,
-            "notes": "Notes come here"
+            "notes": "Notes come here",
+            "day": null
         }
     },
     {
@@ -20,7 +21,8 @@
             "routine": 1,
             "datetime_end": "2025-01-20T18:00:00Z",
             "user": 1,
-            "notes": "Even more notes and impressions"
+            "notes": "Even more notes and impressions",
+            "day": null
         }
     },
     {
@@ -32,7 +34,8 @@
             "routine": 2,
             "datetime_end": "2025-01-30T15:00:00Z",
             "user": 1,
-            "notes": "I spent the whole day in the gym"
+            "notes": "I spent the whole day in the gym",
+            "day": null
         }
     },
     {
@@ -44,7 +47,8 @@
             "routine": 3,
             "datetime_end": "2025-11-01T10:15:00Z",
             "user": 1,
-            "notes": "Something, something else"
+            "notes": "Something, something else",
+            "day": null
         }
     },
     {
@@ -56,7 +60,8 @@
             "routine": 3,
             "datetime_end": "2025-11-01T10:15:00Z",
             "user": 2,
-            "notes": "Something, something else"
+            "notes": "Something, something else",
+            "day": null
         }
     }
 ]

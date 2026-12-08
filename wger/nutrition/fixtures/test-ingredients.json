@@ -26,7 +26,14 @@
       "brand": "the food brand",
       "is_vegan": false,
       "is_vegetarian": true,
-      "nutriscore": "b"
+      "nutriscore": "b",
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author_url": "",
+      "license_derivative_source_url": "",
+      "last_image_check": null,
+      "category": null
     }
   },
   {
@@ -56,7 +63,14 @@
       "brand": "the food brand",
       "is_vegan": true,
       "is_vegetarian": true,
-      "nutriscore": "a"
+      "nutriscore": "a",
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author_url": "",
+      "license_derivative_source_url": "",
+      "last_image_check": null,
+      "category": null
     }
   },
   {
@@ -86,7 +100,14 @@
       "brand": "the food brand",
       "is_vegan": false,
       "is_vegetarian": false,
-      "nutriscore": "c"
+      "nutriscore": "c",
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author_url": "",
+      "license_derivative_source_url": "",
+      "last_image_check": null,
+      "category": null
     }
   },
   {
@@ -116,7 +137,14 @@
       "brand": "the food brand",
       "is_vegan": true,
       "is_vegetarian": true,
-      "nutriscore": "e"
+      "nutriscore": "e",
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author_url": "",
+      "license_derivative_source_url": "",
+      "last_image_check": null,
+      "category": null
     }
   },
   {
@@ -146,7 +174,14 @@
       "brand": "the food brand",
       "is_vegan": null,
       "is_vegetarian": true,
-      "nutriscore": "b"
+      "nutriscore": "b",
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author_url": "",
+      "license_derivative_source_url": "",
+      "last_image_check": null,
+      "category": null
     }
   },
   {
@@ -176,7 +211,14 @@
       "brand": "the food brand",
       "is_vegan": false,
       "is_vegetarian": true,
-      "nutriscore": "a"
+      "nutriscore": "a",
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author_url": "",
+      "license_derivative_source_url": "",
+      "last_image_check": null,
+      "category": null
     }
   },
   {
@@ -206,7 +248,14 @@
       "brand": "the food brand",
       "is_vegan": null,
       "is_vegetarian": null,
-      "nutriscore": null
+      "nutriscore": null,
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author_url": "",
+      "license_derivative_source_url": "",
+      "last_image_check": null,
+      "category": null
     }
   },
   {
@@ -236,7 +285,14 @@
       "brand": "the food brand",
       "is_vegan": true,
       "is_vegetarian": true,
-      "nutriscore": "b"
+      "nutriscore": "b",
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author_url": "",
+      "license_derivative_source_url": "",
+      "last_image_check": null,
+      "category": null
     }
   },
   {
@@ -266,7 +322,14 @@
       "brand": "the food brand",
       "is_vegan": false,
       "is_vegetarian": false,
-      "nutriscore": "d"
+      "nutriscore": "d",
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author_url": "",
+      "license_derivative_source_url": "",
+      "last_image_check": null,
+      "category": null
     }
   },
   {
@@ -296,7 +359,14 @@
       "brand": "the food brand",
       "is_vegan": true,
       "is_vegetarian": true,
-      "nutriscore": "a"
+      "nutriscore": "a",
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author_url": "",
+      "license_derivative_source_url": "",
+      "last_image_check": null,
+      "category": null
     }
   },
   {
@@ -326,7 +396,14 @@
       "brand": "the food brand",
       "is_vegan": false,
       "is_vegetarian": true,
-      "nutriscore": "c"
+      "nutriscore": "c",
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author_url": "",
+      "license_derivative_source_url": "",
+      "last_image_check": null,
+      "category": null
     }
   },
   {
@@ -356,7 +433,14 @@
       "brand": "the food brand",
       "is_vegan": null,
       "is_vegetarian": false,
-      "nutriscore": "d"
+      "nutriscore": "d",
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author_url": "",
+      "license_derivative_source_url": "",
+      "last_image_check": null,
+      "category": null
     }
   },
   {
@@ -386,7 +470,14 @@
       "brand": "the food brand",
       "is_vegan": true,
       "is_vegetarian": true,
-      "nutriscore": "b"
+      "nutriscore": "b",
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author_url": "",
+      "license_derivative_source_url": "",
+      "last_image_check": null,
+      "category": null
     }
   },
   {
@@ -416,7 +507,14 @@
       "brand": "the food brand",
       "is_vegan": false,
       "is_vegetarian": true,
-      "nutriscore": "c"
+      "nutriscore": "c",
+      "license": 2,
+      "license_title": "",
+      "license_object_url": "",
+      "license_author_url": "",
+      "license_derivative_source_url": "",
+      "last_image_check": null,
+      "category": null
     }
   },
   {
@@ -425,7 +523,8 @@
     "fields": {
       "gram": 109,
       "name": "Spoon",
-      "ingredient": 1
+      "ingredient": 1,
+      "uuid": "01a23c6b-56cd-7bb9-ba91-b5d25b5fd37d"
     }
   },
   {
@@ -434,7 +533,8 @@
     "fields": {
       "gram": 223,
       "name": "Cup",
-      "ingredient": 1
+      "ingredient": 1,
+      "uuid": "01a23c6b-56cd-76cd-b114-61bab584009c"
     }
   },
   {
@@ -443,7 +543,8 @@
     "fields": {
       "gram": 12,
       "name": "A bit",
-      "ingredient": 1
+      "ingredient": 1,
+      "uuid": "01a23c6b-56cd-7e74-bb49-7051f2aac526"
     }
   },
   {
@@ -452,7 +553,8 @@
     "fields": {
       "gram": 12,
       "name": "A bit",
-      "ingredient": 1
+      "ingredient": 1,
+      "uuid": "01a23c6b-56cd-78ae-9fd3-51c2c51d0af8"
     }
   },
   {
@@ -461,7 +563,8 @@
     "fields": {
       "gram": 12,
       "name": "A bit",
-      "ingredient": 1
+      "ingredient": 1,
+      "uuid": "01a23c6b-56cd-788b-9448-e0b75cde2d64"
     }
   }
 ]
