@@ -49,7 +49,7 @@ class Command(BaseCommand):
                 continue
 
             routine = Routine.objects.filter(user=profile.user).last()
-            if not routine:
+            if not routine or routine.end is None:
                 continue
 
             delta = routine.end - datetime.date.today()

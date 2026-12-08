@@ -50,6 +50,7 @@ from wger.manager.models import (
     Day,
     WorkoutLog,
 )
+from wger.manager.models.day import DayRecurrence
 from wger.manager.one_rep_max import brzycki_intensity
 from wger.utils.cache import CacheKeyMapper
 
@@ -69,6 +70,11 @@ class Routine(models.Model):
     MAX_DURATION_DAYS = 120
     """
     Maximum duration of a routine in days (~4 months)
+    """
+
+    OPEN_ENDED_SEQUENCE_DAYS = 365
+    """
+    How far ahead date_sequence projects for routines with no end date.
     """
 
     class Meta:
@@ -102,10 +108,22 @@ class Routine(models.Model):
 
     start = models.DateField(
         verbose_name='Start date',
+        null=True,
+        blank=True,
+        help_text=(
+            'Optional. Leave empty to start the schedule from today when '
+            'building the calendar.'
+        ),
     )
 
     end = models.DateField(
         verbose_name='End date',
+        null=True,
+        blank=True,
+        help_text=(
+            'Optional. Leave empty for an open-ended routine; the calendar '
+            'then projects forward one year from today.'
+        ),
     )
 
     is_template = models.BooleanField(
@@ -162,12 +180,43 @@ class Routine(models.Model):
         super().save(*args, **kwargs)
 
     @property
-    def duration(self) -> datetime.timedelta:
+    def duration(self) -> datetime.timedelta | None:
+        """Return end - start, or None when either bound is missing."""
+        if self.start is None or self.end is None:
+            return None
         return self.end - self.start
+
+    def sequence_start_date(self, today: datetime.date | None = None) -> datetime.date:
+        """
+        Effective first day when building date_sequence.
+
+        Routines with no start date begin at today so the calendar stays usable.
+        """
+        if self.start is not None:
+            return self.start
+        if today is None:
+            today = timezone.localdate(timezone=self.user.userprofile.zone_info)
+        return today
+
+    def sequence_end_date(self, today: datetime.date | None = None) -> datetime.date:
+        """
+        Effective last day when building date_sequence.
+
+        Open-ended routines (end is null) project forward from max(start, today)
+        for OPEN_ENDED_SEQUENCE_DAYS so the sequence stays bounded.
+        """
+        if today is None:
+            today = timezone.localdate(timezone=self.user.userprofile.zone_info)
+        if self.end is not None:
+            return self.end
+        start = self.sequence_start_date(today)
+        return max(start, today) + datetime.timedelta(days=self.OPEN_ENDED_SEQUENCE_DAYS)
 
     @property
     def label_dict(self) -> dict[datetime.date, str]:
         out = defaultdict(str)
+        if self.start is None:
+            return out
         for label in self.labels.all():
             for i in range(label.start_offset, label.end_offset + 1):
                 out[self.start + datetime.timedelta(days=i)] = label.label
@@ -237,6 +286,8 @@ class Routine(models.Model):
         # Precompute session dates from prefetched logs. The zone is the same
         # for every session of this routine's user, fetch it once
         tz = self.user.userprofile.zone_info
+        today = timezone.localdate(timezone=tz)
+        sequence_end = self.sequence_end_date(today)
         workout_session_map = defaultdict(set)
         for day in days:
             for session in day.workoutsession_set.all():
@@ -244,18 +295,110 @@ class Routine(models.Model):
 
         # Main sequence generation logic
         labels = self.label_dict
-        current_date = self.start
         days_list = list(days)
+        uses_calendar = any(
+            day.recurrence in (DayRecurrence.WEEKLY, DayRecurrence.DAILY) for day in days_list
+        )
+
+        sequence_start = self.sequence_start_date(today)
+        if sequence_start > sequence_end:
+            sequence = []
+        elif uses_calendar:
+            sequence = self._date_sequence_calendar(
+                days_list, labels, sequence_start, sequence_end
+            )
+        else:
+            sequence = self._date_sequence_sequential(
+                days_list, labels, today, sequence_start, sequence_end, workout_session_map
+            )
+
+        # For need_logs_to_advance days the sequence bakes in today's date (future
+        # dates are optimistically advanced), so that projection is only valid for the
+        # current local day. Cap the TTL to the next local midnight in that case
+        # otherwise the cached calendar keeps showing a stale "today" until the next
+        # mutation
+        ttl = settings.WGER_SETTINGS['ROUTINE_CACHE_TTL']
+        if any(day.need_logs_to_advance for day in days_list):
+            now = timezone.localtime(timezone=tz)
+            next_midnight = (now + datetime.timedelta(days=1)).replace(
+                hour=0, minute=0, second=0, microsecond=0
+            )
+            ttl = min(ttl, max(1, int((next_midnight - now).total_seconds())))
+
+        cache.set(cache_key, sequence, ttl)
+        return sequence
+
+    def _pick_recurring_day(self, days_list: list[Day], date: datetime.date) -> Day | None:
+        """
+        Choose which recurring day belongs on ``date``.
+
+        Weekly matches beat daily when both apply (prefer the more specific rule).
+        Within the same recurrence, the lowest ``order`` wins.
+        """
+        matching = [day for day in days_list if day.matches_date(date)]
+        if not matching:
+            return None
+        weekly = [day for day in matching if day.recurrence == DayRecurrence.WEEKLY]
+        return weekly[0] if weekly else matching[0]
+
+    def _date_sequence_calendar(
+        self,
+        days_list: list[Day],
+        labels: dict,
+        sequence_start: datetime.date,
+        sequence_end: datetime.date,
+    ) -> List[WorkoutDayData]:
+        """Place days by weekday / daily recurrence instead of cycling in order."""
+        iteration_counter = Counter({day.id: 0 for day in days_list})
+        sequence = []
+        current_date = sequence_start
+
+        while current_date <= sequence_end:
+            current_day = self._pick_recurring_day(days_list, current_date)
+            if current_day is None:
+                sequence.append(
+                    WorkoutDayData(
+                        date=current_date,
+                        day=None,
+                        label=labels.get(current_date),
+                        iteration=0,
+                    )
+                )
+            else:
+                iteration_counter[current_day.id] += 1
+                sequence.append(
+                    WorkoutDayData(
+                        iteration=iteration_counter[current_day.id],
+                        date=current_date,
+                        day=current_day,
+                        label=labels.get(current_date),
+                    )
+                )
+            current_date += datetime.timedelta(days=1)
+
+        return sequence
+
+    def _date_sequence_sequential(
+        self,
+        days_list: list[Day],
+        labels: dict,
+        today: datetime.date,
+        sequence_start: datetime.date,
+        sequence_end: datetime.date,
+        workout_session_map: dict,
+    ) -> List[WorkoutDayData]:
+        """Original behaviour: cycle through days in order, one calendar day each."""
+        current_date = sequence_start
         nr_of_days = len(days_list)
         iteration_counter = Counter()
         sequence = []
         is_first = True
         day_index = 0
 
-        for day in days:
+        for day in days_list:
             iteration_counter[day.id] = 1
 
-        while current_date <= self.end:
+        while current_date <= sequence_end:
             current_day = days_list[day_index]
             previous_date = current_date - datetime.timedelta(days=1)
 
@@ -271,7 +414,7 @@ class Routine(models.Model):
             can_proceed = (
                 not current_day.need_logs_to_advance
                 or (current_day.need_logs_to_advance and has_session)
-                or current_date > timezone.localdate(timezone=tz)
+                or current_date > today
             )
 
             wrapped = False
@@ -288,7 +431,7 @@ class Routine(models.Model):
                 days_to_monday = 7 - current_date.weekday()
                 for i in range(days_to_monday):
                     placeholder_date = current_date + datetime.timedelta(days=i)
-                    if placeholder_date > self.end:
+                    if placeholder_date > sequence_end:
                         break
                     sequence.append(
                         WorkoutDayData(
@@ -300,7 +443,7 @@ class Routine(models.Model):
                         )
                     )
                 current_date += datetime.timedelta(days=days_to_monday)
-                if current_date > self.end:
+                if current_date > sequence_end:
                     continue
 
             # Add day data and advance the date
@@ -315,20 +458,6 @@ class Routine(models.Model):
             current_date += datetime.timedelta(days=1)
             is_first = False
 
-        # For need_logs_to_advance days the sequence bakes in today's date (future
-        # dates are optimistically advanced), so that projection is only valid for the
-        # current local day. Cap the TTL to the next local midnight in that case
-        # otherwise the cached calendar keeps showing a stale "today" until the next
-        # mutation
-        ttl = settings.WGER_SETTINGS['ROUTINE_CACHE_TTL']
-        if any(day.need_logs_to_advance for day in days_list):
-            now = timezone.localtime(timezone=tz)
-            next_midnight = (now + datetime.timedelta(days=1)).replace(
-                hour=0, minute=0, second=0, microsecond=0
-            )
-            ttl = min(ttl, max(1, int((next_midnight - now).total_seconds())))
-
-        cache.set(cache_key, sequence, ttl)
         return sequence
 
     def data_for_day(self, date=None) -> WorkoutDayData | None:
