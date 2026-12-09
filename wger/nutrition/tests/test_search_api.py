@@ -351,13 +351,22 @@ class GlobalScoreSearchTestMixin:
         """When diary usage changes, the next task run changes the order"""
         self.prepare_score_search()
         first, second, newly_used, previously_used = self.score_ingredients
-        plan = NutritionPlan.objects.filter(user__username='test').first()
-        log = LogItem.objects.create(plan=plan, ingredient=previously_used, amount=100)
+        # Usage only counts from two distinct users upwards
+        plans = [
+            NutritionPlan.objects.filter(user__username=username).first()
+            for username in ('test', 'admin')
+        ]
+        logs = [
+            LogItem.objects.create(plan=plan, ingredient=previously_used, amount=100)
+            for plan in plans
+        ]
         update_ingredient_stats_task()
         self.assertEqual(self.score_search_ids()[0], previously_used.pk)
 
-        log.delete()
-        LogItem.objects.create(plan=plan, ingredient=newly_used, amount=100)
+        for log in logs:
+            log.delete()
+        for plan in plans:
+            LogItem.objects.create(plan=plan, ingredient=newly_used, amount=100)
         update_ingredient_stats_task()
 
         self.assertEqual(

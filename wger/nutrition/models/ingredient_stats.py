@@ -24,7 +24,8 @@ class IngredientStats(models.Model):
     """
     Precomputed usage statistics of an ingredient, used to rank search results
 
-    Rows are written by a periodic task, an ingredient without a row has no stats yet.
+    Rows are written by a periodic task, only for ingredients used by at least two
+    users. An ingredient without a row has a score of 0.
     """
 
     ingredient = models.OneToOneField(
@@ -35,10 +36,10 @@ class IngredientStats(models.Model):
     )
 
     user_count = models.PositiveIntegerField(default=0)
-    """Number of distinct users who logged this ingredient in their nutrition diary"""
+    """Number of distinct users who logged this ingredient or have it in a nutrition plan"""
 
-    meal_item_count = models.PositiveIntegerField(default=0)
-    """Number of meal items (in any nutrition plan) that use this ingredient"""
+    weighted_users = models.FloatField(default=0)
+    """The same users, each weighted by how recently they used the ingredient"""
 
     has_image = models.BooleanField(default=False)
     """Whether the ingredient has an image"""

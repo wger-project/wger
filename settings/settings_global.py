@@ -679,7 +679,7 @@ WGER_SETTINGS = {
     'SYNC_EXERCISE_VIDEOS_CELERY': False,
     'SYNC_INGREDIENTS_CELERY': False,
     'SYNC_OFF_DAILY_DELTA_CELERY': False,
-    # Enable daily ingredient statistics and score updates.
+    # Enable weekly ingredient statistics and score updates.
     'UPDATE_INGREDIENT_STATS_CELERY': False,
     'SYNC_INGREDIENTS_DUMP_URL': 'https://wger.de/media/ingredients/ingredients.jsonl.gz',
     'EXPORT_INGREDIENTS_BULK_CELERY': False,
