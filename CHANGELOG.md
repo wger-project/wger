@@ -12,9 +12,9 @@ Progression requirements can now reference the top of the prescribed range via t
 * Ingredient searches can opt in to prioritizing ingredients previously logged
   by the authenticated user with `prioritize_history=true`. Default and anonymous
   searches retain their existing ordering.
-* Ingredient search results that match equally well are ordered by a global
+* Ingredient search results that match equally well can be ordered by a global
   usage score, so commonly used ingredients come first. The score comes from
-  `IngredientStats` and has no effect until the stats task has run.
+  `IngredientStats`; it is off by default (`INGREDIENT_SEARCH_GLOBAL_SCORE`).
 * `/api/v2/measurement/` accepts a `metric_type` instead of a `category` id when
   writing, and can be filtered by `metric_type` and `external_id`. Integrations
   such as scale apps no longer have to look up their category first or keep
@@ -79,9 +79,12 @@ Progression requirements can now reference the top of the prescribed range via t
   before giving up.
 * `AWS_DEFAULT_ACL` (default empty): ACL for files uploaded to S3, e.g.
   `public-read` for buckets whose files aren't public by default.
-* `UPDATE_INGREDIENT_STATS_CELERY` (default `False`): enables daily
+* `UPDATE_INGREDIENT_STATS_CELERY` (default `False`): enables weekly
   computation of ingredient usage statistics and ranking scores.
   Requires a Celery worker and Celery Beat.
+* `INGREDIENT_SEARCH_GLOBAL_SCORE` (default `False`): orders equally good
+  ingredient search matches by their usage score. Needs the statistics from
+  `UPDATE_INGREDIENT_STATS_CELERY`.
 
 ## Breaking API changes
 *(only relevant if you have your own scripts or interact with the REST API)*

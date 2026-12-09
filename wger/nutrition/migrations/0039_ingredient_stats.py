@@ -24,7 +24,7 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 ('user_count', models.PositiveIntegerField(default=0)),
-                ('meal_item_count', models.PositiveIntegerField(default=0)),
+                ('weighted_users', models.FloatField(default=0)),
                 ('has_image', models.BooleanField(default=False)),
                 ('has_units', models.BooleanField(default=False)),
                 ('score', models.FloatField(default=0)),
