@@ -17,6 +17,7 @@
 import logging
 
 # Django
+from django.conf import settings
 from django.contrib.postgres.search import (
     TrigramSimilarity,
     TrigramStrictWordSimilarity,
@@ -64,6 +65,16 @@ def _has_literal_trigram(value: str) -> bool:
         if consecutive == 3:
             return True
     return False
+
+
+def _rank_by_global_score() -> bool:
+    """
+    Whether search orders equally good matches by the global usage score
+
+    Off by default (INGREDIENT_SEARCH_GLOBAL_SCORE), so search keeps its previous
+    order until an instance enables it.
+    """
+    return settings.WGER_SETTINGS['INGREDIENT_SEARCH_GLOBAL_SCORE']
 
 
 def _global_score():
@@ -155,10 +166,11 @@ class IngredientFilterSet(filters.FilterSet):
             # substring patterns. Exact matching still supports valid short names.
             if len(value) < 3:
                 exact = PostgresILikeExact(F('name'), value)
-                return (
-                    queryset.filter(exact)
-                    .alias(global_score=_global_score())
-                    .order_by('-global_score', 'name', 'id')
+                queryset = queryset.filter(exact)
+                if not _rank_by_global_score():
+                    return queryset.order_by('name', 'id')
+                return queryset.alias(global_score=_global_score()).order_by(
+                    '-global_score', 'name', 'id'
                 )
 
             # 'id' breaks ties: names repeat thousands of times, and tied rows
@@ -173,7 +185,7 @@ class IngredientFilterSet(filters.FilterSet):
             if len(value.split(maxsplit=1)) == 1 and _has_literal_trigram(value):
                 candidates |= contains
 
-            return (
+            results = (
                 queryset.filter(candidates)
                 .annotate(
                     word_similarity=TrigramStrictWordSimilarity(value, 'name'),
@@ -188,6 +200,12 @@ class IngredientFilterSet(filters.FilterSet):
                         output_field=IntegerField(),
                     ),
                 )
+            )
+            if not _rank_by_global_score():
+                return results.order_by('-match_rank', '-similarity', 'name', 'id')
+
+            return (
+                results
                 # Within the exact, prefix and whole-word buckets, commonly used
                 # ingredients come first: "milk" can match thousands of rows with
                 # the same name and similarity. Fuzzy matches (bucket 0) stay
@@ -199,16 +217,16 @@ class IngredientFilterSet(filters.FilterSet):
                         default=Value(0.0),
                         output_field=FloatField(),
                     ),
-                )
-                .order_by('-match_rank', '-global_score', '-similarity', 'name', 'id')
+                ).order_by('-match_rank', '-global_score', '-similarity', 'name', 'id')
             )
         else:
             # Explicit order_by('name') because the viewset strips Meta.ordering.
             # Search results are small, so sorting them is cheap.
-            return (
-                queryset.filter(name__icontains=value)
-                .alias(global_score=_global_score())
-                .order_by('-global_score', 'name', 'id')
+            queryset = queryset.filter(name__icontains=value)
+            if not _rank_by_global_score():
+                return queryset.order_by('name', 'id')
+            return queryset.alias(global_score=_global_score()).order_by(
+                '-global_score', 'name', 'id'
             )
 
     def search_languagecode(self, queryset, name, value):

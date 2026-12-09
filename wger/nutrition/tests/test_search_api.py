@@ -18,6 +18,7 @@ from unittest import skipUnless
 from unittest.mock import patch
 
 # Django
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import connection
 from django.test import RequestFactory
@@ -221,7 +222,22 @@ class PersonalIngredientSearchTestMixin:
         self.assertEqual(set(ids[:2]), self.own_history)
 
 
-class GlobalScoreSearchTestMixin:
+class GlobalScoreSettingMixin:
+    """Turns on INGREDIENT_SEARCH_GLOBAL_SCORE, which is off by default"""
+
+    def setUp(self):
+        super().setUp()
+        self.use_global_score(True)
+
+    def use_global_score(self, enabled: bool) -> None:
+        override = self.settings(
+            WGER_SETTINGS={**settings.WGER_SETTINGS, 'INGREDIENT_SEARCH_GLOBAL_SCORE': enabled}
+        )
+        override.enable()
+        self.addCleanup(override.disable)
+
+
+class GlobalScoreSearchTestMixin(GlobalScoreSettingMixin):
     """Search ranks equally relevant matches by the precomputed IngredientStats score"""
 
     def prepare_score_search(self) -> None:
@@ -372,6 +388,18 @@ class GlobalScoreSearchTestMixin:
         self.assertEqual(
             self.score_search_ids(),
             [newly_used.pk, first.pk, second.pk, previously_used.pk],
+        )
+
+    def test_score_search_disabled_ignores_scores(self):
+        """With INGREDIENT_SEARCH_GLOBAL_SCORE off, search keeps its previous order"""
+        self.use_global_score(False)
+        self.prepare_score_search()
+        first, second, third, fourth = self.score_ingredients
+        self.set_scores({second: 1.0, third: 12.5, fourth: 4.0})
+
+        self.assertEqual(
+            self.score_search_ids(),
+            [first.pk, second.pk, third.pk, fourth.pk],
         )
 
     def test_score_search_ranks_in_one_query(self):
@@ -636,7 +664,7 @@ class SearchIngredientApiTestCase(
 
 
 @skipUnless(connection.vendor == 'postgresql', 'PostgreSQL ingredient search only')
-class IngredientSearchRankingApiTestCase(BaseTestCase, ApiBaseTestCase):
+class IngredientSearchRankingApiTestCase(GlobalScoreSettingMixin, BaseTestCase, ApiBaseTestCase):
     """Regression tests for ingredient search retrieval and ranking."""
 
     url = '/api/v2/ingredient/'
@@ -808,6 +836,23 @@ class IngredientSearchRankingApiTestCase(BaseTestCase, ApiBaseTestCase):
         self.set_score('Oat Drink', 10.0)
 
         self.assert_ranked_before(self.search_names('oat'), 'Oat Drink', 'Oat Bran')
+
+    def test_global_score_disabled_keeps_previous_order(self):
+        """With the setting off, a popular match in the same bucket does not move up"""
+        for name in ('Oat Bran', 'Oat Drink'):
+            Ingredient.objects.create(
+                name=name,
+                source_name='Test',
+                language_id=2,
+                energy=100,
+                protein=10,
+                carbohydrates=10,
+                fat=10,
+            )
+        self.set_score('Oat Drink', 10.0)
+        self.use_global_score(False)
+
+        self.assert_ranked_before(self.search_names('oat'), 'Oat Bran', 'Oat Drink')
 
     def test_global_score_does_not_reorder_fuzzy_matches(self):
         """For typos, similarity decides: a popular weak match can't jump ahead"""
