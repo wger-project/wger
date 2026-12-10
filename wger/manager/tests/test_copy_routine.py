@@ -58,7 +58,10 @@ class CopyRoutineTestCase(WgerTestCase):
         self.assertFalse(routine_copy.is_template)
         self.assertFalse(routine_copy.is_public)
         self.assertEqual(routine_copy.start, datetime.date.today())
-        self.assertEqual(routine_copy.end, datetime.date.today() + routine_original.duration)
+        if routine_original.duration is None:
+            self.assertIsNone(routine_copy.end)
+        else:
+            self.assertEqual(routine_copy.end, datetime.date.today() + routine_original.duration)
 
         days_original = routine_original.days.all()
         days_copy = routine_copy.days.all()

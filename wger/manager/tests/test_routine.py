@@ -642,13 +642,14 @@ class RoutineDateValidationTestCase(WgerTestCase):
 
     def _post_routine(self, start, end):
         self.user_login('test')
+        data = {
+            'name': 'duration test',
+            'start': start.isoformat() if start is not None else None,
+            'end': end.isoformat() if end is not None else None,
+        }
         return self.client.post(
             reverse('routine-list'),
-            data={
-                'name': 'duration test',
-                'start': start.isoformat(),
-                'end': end.isoformat(),
-            },
+            data=data,
             content_type='application/json',
         )
 
@@ -669,6 +670,180 @@ class RoutineDateValidationTestCase(WgerTestCase):
         end = datetime.date(2024, 1, 1)
         response = self._post_routine(start, end)
         self.assertEqual(response.status_code, 400)
+
+    def test_accepts_open_ended_routine(self):
+        """Routines may omit an end date (issue #2376)."""
+        start = datetime.date(2024, 1, 1)
+        response = self._post_routine(start, None)
+        self.assertEqual(response.status_code, 201)
+        self.assertIsNone(response.json()['end'])
+
+    def test_accepts_dateless_routine(self):
+        """Routines may omit both start and end (issue #2376)."""
+        response = self._post_routine(None, None)
+        self.assertEqual(response.status_code, 201)
+        self.assertIsNone(response.json()['start'])
+        self.assertIsNone(response.json()['end'])
+
+    def test_rejects_clearing_start_on_existing_routine(self):
+        """An existing dated routine cannot have its start cleared."""
+        self.user_login('test')
+        create = self._post_routine(datetime.date(2024, 1, 1), datetime.date(2024, 2, 1))
+        self.assertEqual(create.status_code, 201)
+        routine_id = create.json()['id']
+        response = self.client.patch(
+            reverse('routine-detail', kwargs={'pk': routine_id}),
+            data={'start': None},
+            content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('start', response.json())
+
+
+class OpenEndedRoutineTestCase(WgerTestCase):
+    """Open-ended routines (null end) keep a bounded date_sequence."""
+
+    def setUp(self):
+        super().setUp()
+        self.routine = Routine.objects.create(
+            user_id=1,
+            name='Endless',
+            description='Open ended',
+            start=datetime.date(2024, 6, 1),
+            end=None,
+        )
+        Day.objects.create(routine=self.routine, description='day 1', order=1)
+
+    def test_duration_is_none(self):
+        self.assertIsNone(self.routine.duration)
+
+    def test_sequence_end_projects_forward(self):
+        today = datetime.date(2024, 6, 10)
+        self.assertEqual(
+            self.routine.sequence_end_date(today),
+            today + datetime.timedelta(days=Routine.OPEN_ENDED_SEQUENCE_DAYS),
+        )
+
+    def test_date_sequence_is_bounded(self):
+        today = datetime.date(2024, 6, 10)
+        with mock.patch(
+            'django.utils.timezone.localdate',
+            return_value=today,
+        ):
+            sequence = self.routine.date_sequence
+
+        expected_end = today + datetime.timedelta(days=Routine.OPEN_ENDED_SEQUENCE_DAYS)
+        self.assertEqual(sequence[0].date, self.routine.start)
+        self.assertEqual(sequence[-1].date, expected_end)
+        self.assertEqual(len(sequence), (expected_end - self.routine.start).days + 1)
+
+    def test_dateless_routine_starts_today(self):
+        """No start/end → sequence begins at today and projects a year ahead."""
+        self.routine.start = None
+        self.routine.save()
+        today = datetime.date(2024, 6, 10)
+        with mock.patch(
+            'django.utils.timezone.localdate',
+            return_value=today,
+        ):
+            sequence = self.routine.date_sequence
+
+        expected_end = today + datetime.timedelta(days=Routine.OPEN_ENDED_SEQUENCE_DAYS)
+        self.assertEqual(self.routine.sequence_start_date(today), today)
+        self.assertEqual(sequence[0].date, today)
+        self.assertEqual(sequence[-1].date, expected_end)
+
+
+class RecurringDaySequenceTestCase(WgerTestCase):
+    """Weekly / daily recurrence places days by calendar date (issue #2376)."""
+
+    def setUp(self):
+        super().setUp()
+        # Monday 2024-06-03 … Sunday 2024-06-09
+        self.routine = Routine.objects.create(
+            user_id=1,
+            name='Weekly',
+            start=datetime.date(2024, 6, 3),
+            end=datetime.date(2024, 6, 9),
+        )
+
+    def test_weekly_day_only_on_weekday(self):
+        # wger
+        from wger.manager.models.day import DayRecurrence
+
+        monday = Day.objects.create(
+            routine=self.routine,
+            name='Monday',
+            order=1,
+            recurrence=DayRecurrence.WEEKLY,
+            weekday=0,
+        )
+        sequence = self.routine.date_sequence
+        self.assertEqual(len(sequence), 7)
+        for entry in sequence:
+            if entry.date.weekday() == 0:
+                self.assertEqual(entry.day.id, monday.id)
+                self.assertEqual(entry.iteration, 1)
+            else:
+                self.assertIsNone(entry.day)
+
+    def test_daily_day_every_date(self):
+        # wger
+        from wger.manager.models.day import DayRecurrence
+
+        stretch = Day.objects.create(
+            routine=self.routine,
+            name='Stretch',
+            order=1,
+            recurrence=DayRecurrence.DAILY,
+        )
+        sequence = self.routine.date_sequence
+        self.assertEqual(len(sequence), 7)
+        for index, entry in enumerate(sequence, start=1):
+            self.assertEqual(entry.day.id, stretch.id)
+            self.assertEqual(entry.iteration, index)
+
+    def test_weekly_beats_daily_on_same_date(self):
+        # wger
+        from wger.manager.models.day import DayRecurrence
+
+        stretch = Day.objects.create(
+            routine=self.routine,
+            name='Stretch',
+            order=1,
+            recurrence=DayRecurrence.DAILY,
+        )
+        monday = Day.objects.create(
+            routine=self.routine,
+            name='Monday',
+            order=2,
+            recurrence=DayRecurrence.WEEKLY,
+            weekday=0,
+        )
+        sequence = self.routine.date_sequence
+        monday_entry = next(entry for entry in sequence if entry.date.weekday() == 0)
+        self.assertEqual(monday_entry.day.id, monday.id)
+        tuesday_entry = next(entry for entry in sequence if entry.date.weekday() == 1)
+        self.assertEqual(tuesday_entry.day.id, stretch.id)
+
+    def test_api_requires_weekday_for_weekly(self):
+        # wger
+        from wger.manager.models.day import DayRecurrence
+
+        self.user_login('admin')
+        response = self.client.post(
+            reverse('day-list'),
+            data={
+                'routine': self.routine.id,
+                'name': 'Bad weekly',
+                'order': 1,
+                'recurrence': DayRecurrence.WEEKLY,
+                'weekday': None,
+            },
+            content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('weekday', response.json())
 
 
 class RoutineLogsAndStatsScopeTestCase(WgerTestCase):

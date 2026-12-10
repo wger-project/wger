@@ -32,6 +32,14 @@ class DayType(models.TextChoices):
     AFAP = 'afap'
 
 
+class DayRecurrence(models.TextChoices):
+    """How a day is placed on the calendar (issue #2376)."""
+
+    SEQUENTIAL = 'sequential', 'Sequential'
+    WEEKLY = 'weekly', 'Weekly'
+    DAILY = 'daily', 'Daily'
+
+
 class Day(models.Model):
     """
     Model for a training day
@@ -91,6 +99,25 @@ class Day(models.Model):
     Needs logs to advance to the next day
     """
 
+    recurrence = models.CharField(
+        choices=DayRecurrence.choices,
+        max_length=12,
+        default=DayRecurrence.SEQUENTIAL,
+        null=False,
+        help_text=(
+            'sequential: cycle through days in order (default). '
+            'weekly: repeat on weekday. daily: repeat every day.'
+        ),
+    )
+    """How this day is scheduled on the calendar"""
+
+    weekday = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        help_text='0=Monday … 6=Sunday. Required when recurrence is weekly.',
+    )
+    """Python ``date.weekday()`` value for weekly recurrence"""
+
     config = models.JSONField(
         default=None,
         null=True,
@@ -103,11 +130,22 @@ class Day(models.Model):
         """
         return self.description
 
+    def matches_date(self, date) -> bool:
+        """Whether this day should appear on the given calendar date."""
+        if self.recurrence == DayRecurrence.DAILY:
+            return True
+        if self.recurrence == DayRecurrence.WEEKLY:
+            return self.weekday is not None and date.weekday() == self.weekday
+        return False
+
     def save(self, *args, **kwargs):
         # Rest days have no exercises
         if self.pk and self.is_rest:
             for slot in self.slots.all():
                 slot.delete()
+
+        if self.recurrence != DayRecurrence.WEEKLY:
+            self.weekday = None
 
         return super().save(*args, **kwargs)
 
