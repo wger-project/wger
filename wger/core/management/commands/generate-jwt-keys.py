@@ -13,16 +13,11 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Workout Manager.  If not, see <http://www.gnu.org/licenses/>.
 
-# Standard Library
-import json
-from base64 import urlsafe_b64encode
-
 # Django
 from django.core.management.base import BaseCommand
 
-# Third Party
-from cryptography.hazmat.primitives.asymmetric import rsa
-from jwt.algorithms import RSAAlgorithm
+# wger
+from wger.utils.jwt_keys import generate_jwt_keys
 
 
 class Command(BaseCommand):
@@ -56,17 +51,7 @@ class Command(BaseCommand):
         kid = options['kid']
         key_size = options['key_size']
 
-        # Generate an RSA keypair and export it as a JWK.
-        rsa_key = rsa.generate_private_key(public_exponent=65537, key_size=key_size)
-        priv_jwk = json.loads(RSAAlgorithm.to_jwk(rsa_key))
-        priv_jwk['alg'] = 'RS256'
-        priv_jwk['kid'] = kid
-
-        # Public JWK keeps only the public components.
-        pub_jwk = {k: priv_jwk[k] for k in ('kty', 'n', 'e', 'alg', 'kid')}
-
-        def b64_jwk(d):
-            return urlsafe_b64encode(json.dumps(d).encode()).decode()
+        private_key, public_key = generate_jwt_keys(kid, key_size)
 
         self.stdout.write(
             self.style.WARNING(
@@ -75,5 +60,5 @@ class Command(BaseCommand):
             )
         )
         self.stdout.write('')
-        self.stdout.write(f'JWT_PRIVATE_KEY={b64_jwk(priv_jwk)}')
-        self.stdout.write(f'JWT_PUBLIC_KEY={b64_jwk(pub_jwk)}')
+        self.stdout.write(f'JWT_PRIVATE_KEY={private_key}')
+        self.stdout.write(f'JWT_PUBLIC_KEY={public_key}')

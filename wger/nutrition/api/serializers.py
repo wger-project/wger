@@ -243,6 +243,7 @@ class LogItemSerializer(serializers.ModelSerializer):
             'weight_unit',
             'datetime',
             'amount',
+            'comment',
         )
 
 

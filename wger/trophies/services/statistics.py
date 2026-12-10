@@ -18,7 +18,10 @@
 import datetime
 import logging
 from decimal import Decimal
-from typing import Optional
+from typing import (
+    Iterator,
+    Optional,
+)
 
 # Django
 from django.contrib.auth.models import User
@@ -61,6 +64,22 @@ class UserStatisticsService:
         """
         stats, created = UserStatistics.objects.get_or_create(user=user)
         return stats
+
+    @classmethod
+    def update_statistics_for_users(cls, users) -> Iterator[tuple[User, Optional[Exception]]]:
+        """
+        Recalculate the statistics of each user, an error only skips that user
+
+        Yields each user with the error, or None if the update worked.
+        """
+        for user in users.iterator():
+            try:
+                cls.update_statistics(user)
+            except Exception as e:
+                logger.error(f'Error updating statistics for user {user.id}: {e}', exc_info=True)
+                yield user, e
+            else:
+                yield user, None
 
     @classmethod
     def update_statistics(cls, user: User) -> UserStatistics:

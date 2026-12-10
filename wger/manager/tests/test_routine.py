@@ -628,6 +628,9 @@ class RoutineApiTestCase(ApiBaseResourceTestCase):
         'end': '2024-06-20',
     }
 
+    def is_shared_object(self, obj):
+        return obj.is_public
+
 
 class RoutineDateValidationTestCase(WgerTestCase):
     """

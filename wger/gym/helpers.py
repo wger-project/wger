@@ -15,7 +15,11 @@
 # You should have received a copy of the GNU Affero General Public License
 
 # Django
-from django.contrib.auth.models import Permission
+from django.contrib.auth.models import (
+    Permission,
+    User,
+)
+from django.core.exceptions import ObjectDoesNotExist
 from django.db.models import Q
 from django.utils import timezone
 
@@ -196,3 +200,44 @@ def get_permission_list(user):
         form_group_permission.append('manager')
 
     return form_group_permission
+
+
+def create_missing_gym_configs() -> int:
+    """
+    Create the missing admin configs for gym admins and trainers and the
+    missing user configs for gym members. Users without a gym are skipped.
+    Returns the number created
+    """
+    # wger
+    from wger.gym.models import (
+        GymAdminConfig,
+        GymUserConfig,
+    )
+
+    created = 0
+    for user in User.objects.all():
+        # Configs belong to a gym, global admins (and superusers) often have none
+        if not user.userprofile.gym_id:
+            continue
+
+        if is_any_gym_admin(user):
+            try:
+                user.gymadminconfig
+            except ObjectDoesNotExist:
+                config = GymAdminConfig()
+                config.user = user
+                config.gym = user.userprofile.gym
+                config.save()
+                created += 1
+
+        else:
+            try:
+                user.gymuserconfig
+            except ObjectDoesNotExist:
+                config = GymUserConfig()
+                config.user = user
+                config.gym = user.userprofile.gym
+                config.save()
+                created += 1
+
+    return created

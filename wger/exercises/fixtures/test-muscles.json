@@ -40,7 +40,8 @@
     "model": "exercises.muscle",
     "fields": {
       "is_front": true,
-      "name": "Latissimus wingus"
+      "name": "Latissimus wingus",
+      "name_en": ""
     }
   },
   {

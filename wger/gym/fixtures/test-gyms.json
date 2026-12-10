@@ -3,21 +3,39 @@
         "pk": 1,
         "model": "gym.gym",
         "fields": {
-            "name": "Test 123"
+            "name": "Test 123",
+            "phone": null,
+            "email": null,
+            "owner": null,
+            "zip_code": null,
+            "city": null,
+            "street": null
         }
     },
     {
         "pk": 2,
         "model": "gym.gym",
         "fields": {
-            "name": "A cool gym"
+            "name": "A cool gym",
+            "phone": null,
+            "email": null,
+            "owner": null,
+            "zip_code": null,
+            "city": null,
+            "street": null
         }
     },
     {
         "pk": 3,
         "model": "gym.gym",
         "fields": {
-            "name": "Muscle Gym"
+            "name": "Muscle Gym",
+            "phone": null,
+            "email": null,
+            "owner": null,
+            "zip_code": null,
+            "city": null,
+            "street": null
         }
     }
 ]

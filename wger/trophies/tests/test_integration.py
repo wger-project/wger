@@ -15,8 +15,10 @@
 # Standard Library
 import datetime
 from decimal import Decimal
+from unittest import mock
 
 # Django
+from django.conf import settings
 from django.contrib.auth.models import User
 
 # wger
@@ -557,3 +559,98 @@ class LoadDataSignalGuardTestCase(WgerTestCase):
         workout_session_saved(sender=WorkoutSession, instance=session, created=True, raw=True)
 
         self.assertFalse(UserStatistics.objects.filter(user=self.user).exists())
+
+
+class TrophySignalHandlingTestCase(WgerTestCase):
+    """
+    Tests the Celery branch and the error handling of the workout signal handlers
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.user = User.objects.get(username='admin')
+        self.exercise = Exercise.objects.create(
+            category=ExerciseCategory.objects.create(name='signal_cat')
+        )
+
+    def create_session(self) -> WorkoutSession:
+        return WorkoutSession.objects.create(
+            user=self.user,
+            datetime_start=datetime.datetime(2024, 1, 1, 10, tzinfo=datetime.timezone.utc),
+        )
+
+    def create_log(self) -> WorkoutLog:
+        return WorkoutLog.objects.create(
+            user=self.user, exercise=self.exercise, repetitions=10, weight=100
+        )
+
+    @mock.patch('wger.trophies.signals.TrophyService.evaluate_all_trophies')
+    @mock.patch('wger.trophies.signals.evaluate_user_trophies_task')
+    def test_celery_queues_the_evaluation(self, task, evaluate):
+        """With Celery the evaluation is queued for the user instead of run inline"""
+        with mock.patch.dict(settings.WGER_SETTINGS, {'USE_CELERY': True}):
+            self.create_session()
+
+        task.delay.assert_called_once_with(self.user.id)
+        evaluate.assert_not_called()
+
+    @mock.patch(
+        'wger.trophies.signals.TrophyService.evaluate_all_trophies',
+        side_effect=RuntimeError('boom'),
+    )
+    def test_failing_evaluation_does_not_block_the_save(self, evaluate):
+        """An error in the inline trophy evaluation is logged, the session is saved"""
+        with self.assertLogs('wger.trophies.signals', 'ERROR') as logs:
+            session = self.create_session()
+
+        self.assertIn(f'Error evaluating trophies for user {self.user.id}', logs.output[0])
+        evaluate.assert_called_once_with(self.user)
+        self.assertTrue(WorkoutSession.objects.filter(pk=session.pk).exists())
+
+    @mock.patch(
+        'wger.trophies.signals.UserStatisticsService.increment_workout',
+        side_effect=RuntimeError('boom'),
+    )
+    def test_failing_statistics_do_not_block_creating(self, increment):
+        """An error in the statistics update is logged, new logs and sessions are saved"""
+        with self.assertLogs('wger.trophies.signals', 'ERROR'):
+            log = self.create_log()
+        with self.assertLogs('wger.trophies.signals', 'ERROR'):
+            session = self.create_session()
+
+        increment.assert_any_call(user=self.user, workout_log=log)
+        increment.assert_any_call(user=self.user, session=session)
+        self.assertTrue(WorkoutLog.objects.filter(pk=log.pk).exists())
+        self.assertTrue(WorkoutSession.objects.filter(pk=session.pk).exists())
+
+    @mock.patch(
+        'wger.trophies.signals.UserStatisticsService.update_statistics',
+        side_effect=RuntimeError('boom'),
+    )
+    def test_failing_statistics_do_not_block_editing(self, update):
+        """An error in the recalculation after an edit is logged, the edit is saved"""
+        log = self.create_log()
+        log.repetitions = 12
+        with self.assertLogs('wger.trophies.signals', 'ERROR'):
+            log.save()
+
+        update.assert_called_once_with(self.user)
+        self.assertEqual(WorkoutLog.objects.get(pk=log.pk).repetitions, 12)
+
+    @mock.patch(
+        'wger.trophies.signals.UserStatisticsService.handle_workout_deletion',
+        side_effect=RuntimeError('boom'),
+    )
+    def test_failing_statistics_do_not_block_deleting(self, handle_deletion):
+        """An error in the recalculation after a delete is logged, logs and sessions are deleted"""
+        log = self.create_log()
+        session = self.create_session()
+
+        with self.assertLogs('wger.trophies.signals', 'ERROR'):
+            log.delete()
+        with self.assertLogs('wger.trophies.signals', 'ERROR'):
+            session.delete()
+
+        self.assertEqual(handle_deletion.call_count, 2)
+        self.assertFalse(WorkoutLog.objects.filter(pk=log.pk).exists())
+        self.assertFalse(WorkoutSession.objects.filter(pk=session.pk).exists())

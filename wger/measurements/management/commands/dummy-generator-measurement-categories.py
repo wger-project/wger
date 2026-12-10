@@ -13,8 +13,6 @@
 # You should have received a copy of the GNU Affero General Public License
 
 # Standard Library
-import logging
-import random
 import sys
 
 # Django
@@ -22,29 +20,13 @@ from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand
 
 # wger
-from wger.measurements.models import Category
-
-
-logger = logging.getLogger(__name__)
+from wger.measurements.generators import generate_measurement_categories
 
 
 class Command(BaseCommand):
     """
     Dummy generator for measurement categories
     """
-
-    categories = [
-        {'name': 'Biceps', 'unit': 'cm'},
-        {'name': 'Quads', 'unit': 'cm'},
-        {'name': 'Body fat', 'unit': '%'},
-        {'name': 'Smartness', 'unit': 'IQ'},
-        {'name': 'Hotness', 'unit': '°C'},
-        {'name': 'Strength', 'unit': 'KN'},
-        {'name': 'Height', 'unit': 'cm'},
-        {'name': 'Facebook friends', 'unit': ''},
-        {'name': 'Tonnes moved', 'unit': 'T'},
-        {'name': 'Weight of my dog', 'unit': 'lb'},
-    ]
 
     help = 'Dummy generator for measurement categories'
 
@@ -81,11 +63,4 @@ class Command(BaseCommand):
 
         for user in users:
             self.stdout.write(f'- processing user {user.username}')
-
-            for measurement_cat in random.choices(self.categories, k=options['nr_categories']):
-                cat = Category(
-                    name=measurement_cat['name'],
-                    unit=measurement_cat['unit'],
-                    user=user,
-                )
-                cat.save()
+            generate_measurement_categories(user, options['nr_categories'])

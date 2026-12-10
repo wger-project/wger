@@ -1,6 +1,9 @@
 [run]
+source = wger
+branch = true
 omit =
     */migrations/*
     */settings/*
+    */tests/*
 parallel = true
 concurrency = multiprocessing,thread

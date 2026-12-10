@@ -16,7 +16,6 @@
 import json
 
 # Django
-from django.conf import settings
 from django.test import override_settings
 from django.urls import reverse
 
@@ -43,8 +42,6 @@ class AxesLockoutTestCase(WgerTestCase):
     def setUp(self):
         super().setUp()
 
-        # The shared base class switches axes off for every test, undo that
-        settings.AXES_ENABLED = True
         reset()
 
     def tearDown(self):

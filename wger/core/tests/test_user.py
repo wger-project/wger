@@ -414,7 +414,7 @@ class UserDetailPageMacroUnitTestCase(WgerTestCase):
         response = self.client.get(reverse('core:user:overview', kwargs={'pk': member.pk}))
 
         self.assertEqual(response.status_code, 200)
-        self.assertNotContains(response, 'oz')
+        self.assertNotRegex(response.content.decode(), r'\d oz\b')
 
 
 class UserTrustworthinessTestCase(WgerTestCase):
