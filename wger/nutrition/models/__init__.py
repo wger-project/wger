@@ -18,6 +18,7 @@
 from .image import Image
 from .ingredient import Ingredient
 from .ingredient_category import IngredientCategory
+from .ingredient_stats import IngredientStats
 from .ingredient_weight_unit import IngredientWeightUnit
 from .log import LogItem
 from .meal import Meal
