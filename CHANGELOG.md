@@ -35,6 +35,10 @@ Progression requirements can now reference the top of the prescribed range via t
   reset forms, as an alternative to Google reCAPTCHA. The `CAPTCHA_PROVIDER`
   setting selects reCAPTCHA, Turnstile or no captcha, see the settings page in
   the docs.
+* Routines can now have optional `start` and `end` dates, so you can now have open
+  ended routines.Days can also use `recurrence` (`sequential`, `weekly`, or
+  `daily`) and a `weekday` for weekly days, so a workout such as "Monday" can
+  repeat on that weekday and daily cardio/stretches can repeat every day.
 
 ### Bug fixes
 
