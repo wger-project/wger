@@ -56,6 +56,7 @@ from wger.manager.api.serializers import (
     WorkoutLogSerializer,
     WorkoutSessionSerializer,
 )
+from wger.manager.date_sequence_cache import DateSequenceCache
 from wger.manager.models import (
     Day,
     MaxRepetitionsConfig,
@@ -124,10 +125,19 @@ class RoutineViewSet(viewsets.ModelViewSet):
         """
         serializer.save(user=self.request.user)
 
-    def _date_sequence(self):
-        """The date sequence, following the owner's sessions and logs only for the owner"""
+    def _date_sequence_response(self, cache_key, serializer):
+        cached = DateSequenceCache.get(cache_key)
+        if cached is not None:
+            return Response(cached.value)
+
         routine = self.get_object()
-        return routine.get_date_sequence(with_history=routine.user == self.request.user)
+        snapshot = routine.get_date_sequence_snapshot(
+            with_history=routine.user == self.request.user,
+        )
+        data = serializer(snapshot.value, many=True).data
+        response = DateSequenceCache(data, snapshot.expires_at)
+        response.store(cache_key)
+        return Response(response.value)
 
     @extend_schema(responses={200: WorkoutDayDataDisplayModeSerializer(many=True)})
     @action(detail=True, url_path='date-sequence-display', pagination_class=None)
@@ -136,14 +146,7 @@ class RoutineViewSet(viewsets.ModelViewSet):
         Return the day sequence of the routine
         """
         cache_key = CacheKeyMapper.routine_api_date_sequence_display_key(pk, request.user.id)
-        cached_data = cache.get(cache_key)
-        if cached_data is not None:
-            return Response(cached_data)
-
-        out = WorkoutDayDataDisplayModeSerializer(self._date_sequence(), many=True).data
-        cache.set(cache_key, out, settings.WGER_SETTINGS['ROUTINE_CACHE_TTL'])
-
-        return Response(out)
+        return self._date_sequence_response(cache_key, WorkoutDayDataDisplayModeSerializer)
 
     @extend_schema(responses={200: WorkoutDayDataGymModeSerializer(many=True)})
     @action(detail=True, url_path='date-sequence-gym', pagination_class=None)
@@ -152,14 +155,7 @@ class RoutineViewSet(viewsets.ModelViewSet):
         Return the day sequence of the routine
         """
         cache_key = CacheKeyMapper.routine_api_date_sequence_gym_key(pk, request.user.id)
-        cached_data = cache.get(cache_key)
-        if cached_data is not None:
-            return Response(cached_data)
-
-        out = WorkoutDayDataGymModeSerializer(self._date_sequence(), many=True).data
-        cache.set(cache_key, out, settings.WGER_SETTINGS['ROUTINE_CACHE_TTL'])
-
-        return Response(out)
+        return self._date_sequence_response(cache_key, WorkoutDayDataGymModeSerializer)
 
     @extend_schema(responses={200: RoutineStructureSerializer})
     @action(detail=True)
