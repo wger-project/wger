@@ -70,7 +70,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "coverage~=7.17.0",
+    "coverage~=7.18.0",
     "django-debug-toolbar~=8.0.0",
     "django-extensions~=4.1",
     "faker~=40.52.0",
