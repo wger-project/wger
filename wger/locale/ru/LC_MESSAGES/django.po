@@ -15,8 +15,9 @@ msgstr ""
 "Project-Id-Version: wger Workout Manager\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-11-07 14:27+0100\n"
-"PO-Revision-Date: 2026-11-26 07:51+0000\n"
-"Last-Translator: Nikita <huckler@users.noreply.hosted.weblate.org>\n"
+"PO-Revision-Date: 2026-12-19 14:51+0000\n"
+"Last-Translator: ShadiK NSK <extremeshadik@users.noreply.hosted.weblate.org>"
+"\n"
 "Language-Team: Russian <https://hosted.weblate.org/projects/wger/web/ru/>\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
@@ -25,7 +26,7 @@ msgstr ""
 "Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || "
 "(n%100>=11 && n%100<=14)? 2 : 3);\n"
-"X-Generator: Weblate 2026.12.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #: config/models/gym_config.py:46 gym/templates/gym/list.html:56
 msgid "Default gym"
@@ -73,7 +74,7 @@ msgstr "Зарегистрироваться"
 
 #: core/forms.py:148
 msgid "Not set"
-msgstr ""
+msgstr "Не установлено"
 
 #: core/forms.py:152 core/forms.py:270 gym/views/export.py:62
 #: gym/views/gym.py:227
@@ -99,6 +100,8 @@ msgid ""
 "Used to decide which day a workout counts for. The mobile app reports it "
 "automatically."
 msgstr ""
+"Используется для определения того, к какому дню относится тренировка. "
+"Мобильное приложение передает эти данные автоматически."
 
 #: core/forms.py:211
 msgid "Personal data"
