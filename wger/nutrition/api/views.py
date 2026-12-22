@@ -152,7 +152,8 @@ class IngredientViewSet(viewsets.ReadOnlyModelViewSet):
         }
         ingredient = self.get_object()
 
-        form = UnitChooserForm(request.GET)
+        # The units are limited to the ones of the ingredient in the URL
+        form = UnitChooserForm({**request.GET.dict(), 'ingredient': ingredient.pk})
 
         if form.is_valid():
             # Create a temporary MealItem object

@@ -68,6 +68,9 @@ Progression requirements can now reference the top of the prescribed range via t
   stops with an error instead of trying to load the error page.
 * `/api/v2/trophy/progress/?include_repeatable=true` no longer reports earned
   trophies that are not repeatable as unearned.
+* `/api/v2/ingredient/{id}/get_values/` accepts the `unit` of the ingredient
+  without an extra `ingredient` parameter, and rejects units of other
+  ingredients.
 * Creating guest accounts with demo entries is now limited to 10 per IP address
   and day. Above that, visitors get an empty guest account.
 
