@@ -40,7 +40,7 @@ def make_uri(
 ):
     uri_server = urlparse(server_url)
     query = query or {}
-    path_list = [uri_server.path, 'api', 'v2', path]
+    path_list = [uri_server.path.rstrip('/'), 'api', 'v2', path]
 
     if object_id is not None:
         path_list.append(str(object_id))
