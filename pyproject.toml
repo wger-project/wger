@@ -33,7 +33,6 @@ dependencies = [
     "django-activity-stream~=2.0.0",
     "django-allauth[mfa,idp-oidc]~=65.22.1",
     "django-axes[ipware]~=9.1.0",
-    "django-bootstrap-breadcrumbs2==1.0.0",
     "django-cors-headers~=4.9.0",
     "django-crispy-forms~=2.5",
     "django-environ~=0.14.0",

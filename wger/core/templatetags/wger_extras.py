@@ -20,8 +20,15 @@ from functools import lru_cache
 # Django
 from django import template
 from django.contrib.staticfiles.storage import staticfiles_storage
+from django.urls import (
+    NoReverseMatch,
+    reverse,
+)
 from django.utils.safestring import mark_safe
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import (
+    gettext,
+    gettext_lazy as _,
+)
 
 # wger
 from wger.core.tests.base_testcase import get_reverse
@@ -117,6 +124,42 @@ def format_username(user):
         return user.email
     else:
         return user.username
+
+
+BREADCRUMBS_KEY = 'wger_breadcrumbs'
+
+
+def _add_breadcrumb(context, label, viewname, args):
+    try:
+        url = reverse(viewname, args=args)
+    except NoReverseMatch:
+        # Already a URL, e.g. the result of get_absolute_url
+        url = viewname
+
+    # The render context is shared by all templates of an {% extends %} chain
+    context.render_context.setdefault(BREADCRUMBS_KEY, []).append((label, url))
+    return ''
+
+
+@register.simple_tag(takes_context=True)
+def breadcrumb(context, label, viewname, *args):
+    """
+    Adds a breadcrumb with a translated label, linking to the view or URL
+    """
+    return _add_breadcrumb(context, gettext(str(label)), viewname, args)
+
+
+@register.simple_tag(takes_context=True)
+def breadcrumb_raw(context, label, viewname, *args):
+    """
+    Same as breadcrumb, but without translating the label
+    """
+    return _add_breadcrumb(context, label, viewname, args)
+
+
+@register.inclusion_tag('tags/breadcrumbs.html', takes_context=True)
+def render_breadcrumbs(context):
+    return {'breadcrumbs': context.render_context.get(BREADCRUMBS_KEY, [])}
 
 
 @lru_cache(maxsize=1)
