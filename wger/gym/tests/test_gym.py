@@ -14,7 +14,10 @@
 # along with Workout Manager.  If not, see <http://www.gnu.org/licenses/>.
 
 # Django
-from django.urls import reverse_lazy
+from django.urls import (
+    reverse,
+    reverse_lazy,
+)
 
 # wger
 from wger.core.models import UserProfile
@@ -172,3 +175,16 @@ class GymTestCase(WgerTestCase):
 
         gym.delete()
         self.assertEqual(UserProfile.objects.filter(gym_id=1).count(), 0)
+
+
+class GymUnknownTestCase(WgerTestCase):
+    """
+    Tests the member list of a gym that doesn't exist
+    """
+
+    def test_member_list(self):
+        self.user_login('general_manager1')
+        missing_pk = Gym.objects.order_by('-pk').first().pk + 1
+
+        response = self.client.get(reverse('gym:gym:user-list', kwargs={'pk': missing_pk}))
+        self.assertEqual(response.status_code, 404)

@@ -86,6 +86,28 @@ class GymAddUserTestCase(WgerTestCase):
         self.user_login('admin')
         self.add_user()
 
+    def test_add_user_unknown_gym(self):
+        """
+        Adding a user to a gym that doesn't exist answers with 404 and creates nobody
+        """
+        self.user_login('general_manager1')
+        missing_pk = Gym.objects.order_by('-pk').first().pk + 1
+        count_before = User.objects.count()
+
+        response = self.client.post(
+            reverse('gym:gym:add-user', kwargs={'gym_pk': missing_pk}),
+            {
+                'first_name': 'Cletus',
+                'last_name': 'Spuckle',
+                'username': 'cletus',
+                'email': 'cletus@spuckle-megacorp.com',
+                'role': 'admin',
+            },
+        )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(User.objects.count(), count_before)
+
     def test_add_user_authorized2(self):
         """
         Tests adding a user as authorized user

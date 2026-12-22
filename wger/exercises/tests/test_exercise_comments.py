@@ -12,6 +12,9 @@
 #
 # You should have received a copy of the GNU Affero General Public License
 
+# Django
+from django.urls import reverse
+
 # Third Party
 from rest_framework import status
 
@@ -68,3 +71,27 @@ class ExerciseCommentApiTestCase(ActstreamApiMixin, ExerciseCrudApiTestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn('language', response.json())
+
+
+class ExerciseCommentLanguageFilterTestCase(WgerTestCase):
+    """
+    Tests filtering the exercise comments by the language of their translation
+    """
+
+    def test_filter(self):
+        language_id = ExerciseComment.objects.first().translation.language_id
+        expected = set(
+            ExerciseComment.objects.filter(translation__language_id=language_id).values_list(
+                'id', flat=True
+            )
+        )
+
+        response = self.client.get(reverse('exercisecomment-list'), {'language': language_id})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual({c['id'] for c in response.json()['results']}, expected)
+
+    def test_invalid_language(self):
+        response = self.client.get(reverse('exercisecomment-list'), {'language': 'en'})
+
+        self.assertEqual(response.status_code, 400)

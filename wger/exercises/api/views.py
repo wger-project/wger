@@ -38,6 +38,7 @@ from rest_framework.viewsets import ModelViewSet
 
 # wger
 from wger.exercises.api.filtersets import (
+    ExerciseCommentFilterSet,
     ExerciseFilterSet,
     ExerciseListFilterSet,
     RelevanceOrderingFilter,
@@ -479,20 +480,12 @@ class ExerciseCommentViewSet(ModelViewSet):
     API endpoint for exercise comment objects
     """
 
+    queryset = ExerciseComment.objects.all()
     serializer_class = ExerciseCommentSerializer
     permission_classes = (CanContributeExercises,)
     ordering_fields = '__all__'
     ordering = ['id']
-    filterset_fields = ('comment', 'translation')
-
-    def get_queryset(self):
-        """Filter by language for exercise comments"""
-        qs = ExerciseComment.objects.all()
-        language = self.request.query_params.get('language')
-        if language:
-            translations = Translation.objects.filter(language=language)
-            qs = ExerciseComment.objects.filter(translation__in=translations)
-        return qs
+    filterset_class = ExerciseCommentFilterSet
 
     def perform_create(self, serializer):
         """

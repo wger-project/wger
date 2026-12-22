@@ -160,7 +160,7 @@ class GymUserListView(LoginRequiredMixin, WgerMultiplePermissionRequiredMixin, L
         Pass other info to the template
         """
         context = super(GymUserListView, self).get_context_data(**kwargs)
-        context['gym'] = Gym.objects.get(pk=self.kwargs['pk'])
+        context['gym'] = get_object_or_404(Gym, pk=self.kwargs['pk'])
         context['admin_count'] = len(context['object_list']['admins'])
         context['user_count'] = len(context['object_list']['members'])
         context['user_table'] = {
@@ -434,7 +434,7 @@ class GymAddUserView(
         """
         Create the user, set the user permissions and gym
         """
-        gym = Gym.objects.get(pk=self.kwargs['gym_pk'])
+        gym = get_object_or_404(Gym, pk=self.kwargs['gym_pk'])
         password = password_generator()
         user = User.objects.create_user(
             form.cleaned_data['username'], form.cleaned_data['email'], password

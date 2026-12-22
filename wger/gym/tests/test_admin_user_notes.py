@@ -13,7 +13,11 @@
 # You should have received a copy of the GNU Affero General Public License
 
 # Django
-from django.urls import reverse_lazy
+from django.contrib.auth.models import User
+from django.urls import (
+    reverse,
+    reverse_lazy,
+)
 
 # wger
 from wger.core.tests.base_testcase import (
@@ -21,6 +25,7 @@ from wger.core.tests.base_testcase import (
     WgerAddTestCase,
     WgerDeleteTestCase,
     WgerEditTestCase,
+    WgerTestCase,
     delete_testcase_add_methods,
 )
 from wger.gym.models import AdminUserNote
@@ -119,3 +124,17 @@ class DeleteAdminNoteTestCase(WgerDeleteTestCase):
 
 
 delete_testcase_add_methods(DeleteAdminNoteTestCase)
+
+
+class AdminNoteUnknownUserTestCase(WgerTestCase):
+    """
+    Tests the admin note pages of a user that doesn't exist
+    """
+
+    def test_unknown_user(self):
+        self.user_login('trainer1')
+        missing_pk = User.objects.order_by('-pk').first().pk + 1
+
+        for url_name in ('gym:admin_note:list', 'gym:admin_note:add'):
+            response = self.client.get(reverse(url_name, kwargs={'user_pk': missing_pk}))
+            self.assertEqual(response.status_code, 404)
