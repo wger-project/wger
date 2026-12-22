@@ -70,9 +70,12 @@ def copy_routine(request, pk):
     routine_copy.is_template = False
     routine_copy.is_public = False
 
-    # Update the start and end date
+    # Update the start and end date. Open-ended routines stay open-ended.
     routine_copy.start = datetime.date.today()
-    routine_copy.end = routine_copy.start + routine.duration
+    if routine.duration is None:
+        routine_copy.end = None
+    else:
+        routine_copy.end = routine_copy.start + routine.duration
 
     routine_copy.save()
 

@@ -64,8 +64,28 @@ class RoutineSerializer(serializers.ModelSerializer):
         )
 
     def validate(self, data):
-        start = data.get('start') or getattr(self.instance, 'start', None)
-        end = data.get('end') or getattr(self.instance, 'end', None)
+        # Explicit null clears a date; missing key keeps the existing value
+        if 'start' in data:
+            start = data['start']
+        else:
+            start = getattr(self.instance, 'start', None)
+        if 'end' in data:
+            end = data['end']
+        else:
+            end = getattr(self.instance, 'end', None)
+
+        # Clearing start on an existing dated routine breaks the schedule; only
+        # allow a null start when creating a routine (or if it was already null).
+        if (
+            self.instance is not None
+            and 'start' in data
+            and data['start'] is None
+            and self.instance.start is not None
+        ):
+            raise serializers.ValidationError(
+                {'start': 'The start date cannot be cleared on an existing routine.'}
+            )
+
         if start and end:
             if start > end:
                 raise serializers.ValidationError(
@@ -95,8 +115,38 @@ class DaySerializer(serializers.ModelSerializer):
             'is_rest',
             'need_logs_to_advance',
             'type',
+            'recurrence',
+            'weekday',
             'config',
         )
+
+    def validate(self, data):
+        # wger
+        from wger.manager.models.day import DayRecurrence
+
+        recurrence = data.get(
+            'recurrence',
+            getattr(self.instance, 'recurrence', DayRecurrence.SEQUENTIAL),
+        )
+        if 'weekday' in data:
+            weekday = data['weekday']
+        else:
+            weekday = getattr(self.instance, 'weekday', None)
+
+        if recurrence == DayRecurrence.WEEKLY:
+            if weekday is None:
+                raise serializers.ValidationError(
+                    {
+                        'weekday': (
+                            'A weekday (0=Monday … 6=Sunday) is required for weekly recurrence.'
+                        ),
+                    }
+                )
+            if weekday < 0 or weekday > 6:
+                raise serializers.ValidationError(
+                    {'weekday': 'Weekday must be between 0 (Monday) and 6 (Sunday).'}
+                )
+        return data
 
 
 class BaseConfigSerializer(serializers.ModelSerializer):
@@ -310,6 +360,8 @@ class DayStructureSerializer(serializers.ModelSerializer):
             'is_rest',
             'need_logs_to_advance',
             'type',
+            'recurrence',
+            'weekday',
             'config',
             'slots',
         )
