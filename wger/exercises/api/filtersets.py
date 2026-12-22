@@ -38,6 +38,7 @@ from rest_framework.filters import OrderingFilter
 # wger
 from wger.exercises.models import (
     Exercise,
+    ExerciseComment,
     Translation,
 )
 from wger.utils.db import is_postgres_db
@@ -58,6 +59,17 @@ class RelevanceOrderingFilter(OrderingFilter):
             return None
 
         return super().get_ordering(request, queryset, view)
+
+
+class ExerciseCommentFilterSet(filters.FilterSet):
+    language = filters.NumberFilter(
+        field_name='translation__language',
+        help_text='Only comments of translations in this language (ID)',
+    )
+
+    class Meta:
+        model = ExerciseComment
+        fields = ('comment', 'translation')
 
 
 class ExerciseListFilterSet(filters.FilterSet):
