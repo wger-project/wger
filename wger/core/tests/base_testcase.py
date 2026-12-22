@@ -96,7 +96,7 @@ def delete_testcase_add_methods(cls):
 
     This is a bit of a hack, but it's the easiest way of making sure that
     all the setup and teardown work is performed for each test user (and,
-    most importantly for us, that the database is reseted every time).
+    most importantly for us, that the database is reset every time).
 
     This must be called if the testcase has more than one success user
     """

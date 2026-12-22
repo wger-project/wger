@@ -68,7 +68,7 @@ Links users to their earned trophies.
 - `earned_at`: Timestamp when earned
 - `progress`: Progress percentage (0-100)
 - `is_notified`: For future notification system
-- `context_data`: Additionnal information on the trophy
+- `context_data`: Additional information on the trophy
 
 ### UserStatistics
 
