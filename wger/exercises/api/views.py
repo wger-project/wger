@@ -89,7 +89,11 @@ class ExerciseViewSet(ModelViewSet):
     For a read-only endpoint with all the information of an exercise, see /api/v2/exerciseinfo/
     """
 
-    queryset = Exercise.with_translations.all()
+    queryset = Exercise.with_translations.prefetch_related(
+        'muscles',
+        'muscles_secondary',
+        'equipment',
+    )
     serializer_class = ExerciseSerializer
     permission_classes = (CanCreateExercises,)
     throttle_classes = (CreateScopedRateThrottle,)
@@ -355,7 +359,7 @@ class ExerciseImageViewSet(ModelViewSet):
     API endpoint for exercise image objects
     """
 
-    queryset = ExerciseImage.objects.all()
+    queryset = ExerciseImage.objects.select_related('exercise')
     serializer_class = ExerciseImageSerializer
     permission_classes = (CanContributeExercises,)
     throttle_classes = (CreateScopedRateThrottle,)
@@ -420,7 +424,7 @@ class ExerciseVideoViewSet(ModelViewSet):
     API endpoint for exercise video objects
     """
 
-    queryset = ExerciseVideo.objects.all()
+    queryset = ExerciseVideo.objects.select_related('exercise')
     serializer_class = ExerciseVideoSerializer
     permission_classes = (CanContributeExercises,)
     throttle_classes = (CreateScopedRateThrottle,)
