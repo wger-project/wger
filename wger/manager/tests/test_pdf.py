@@ -54,7 +54,7 @@ class RoutinePdfLogExportTestCase(WgerTestCase):
 
     def export_pdf_with_comments(self, fail=False):
         """
-        Helper function to test exporting a workout as a pdf, with exercise coments
+        Helper function to test exporting a workout as a pdf, with exercise comments
         """
 
         response = self.client.get(

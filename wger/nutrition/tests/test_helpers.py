@@ -40,9 +40,9 @@ class HelperFunctionsTestCase(SimpleTestCase):
         correct_result = 'Van Houten VH10 Kakao (12,1%) 1KG'
         self.assertEqual(result, correct_result)
 
-        string = 'String with not existing html entitiy &#999;'
+        string = 'String with not existing html entity &#999;'
         result = change_html_entities_to_human_readable(string)
-        correct_result = 'String with not existing html entitiy &#999;'
+        correct_result = 'String with not existing html entity &#999;'
         self.assertEqual(result, correct_result)
 
     def test_remove_problematic_characters(self):

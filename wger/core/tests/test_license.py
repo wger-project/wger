@@ -42,7 +42,7 @@ class LicenseRepresentationTestCase(WgerTestCase):
 
 class LicenseOverviewTest(WgerAccessTestCase):
     """
-    Tests the licese overview page
+    Tests the license overview page
     """
 
     url = 'core:license:list'
