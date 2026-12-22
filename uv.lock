@@ -720,18 +720,6 @@ ipware = [
 ]
 
 [[package]]
-name = "django-bootstrap-breadcrumbs2"
-version = "1.0.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "django" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/04/f9/b7b887bf7c46a4f373d6eead5f6ac5bedcb50e48d1e4ada4bb8d3d583441/django-bootstrap-breadcrumbs2-1.0.0.tar.gz", hash = "sha256:13cf197b4e40e9d1578b721668e531610ca5b69955676792ee9402e01efc1ead", size = 5719, upload-time = "2022-01-29T15:27:13.54Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/61/9c/77ca6760f722cb577ae263131274b8a3126c92293d13a144fb8385811f07/django_bootstrap_breadcrumbs2-1.0.0-py3-none-any.whl", hash = "sha256:a8b9b59d8d7487211c642baffef6a071039de55c6f82d050f9e3353c98da60fc", size = 7109, upload-time = "2022-01-29T15:27:12.046Z" },
-]
-
-[[package]]
 name = "django-cors-headers"
 version = "4.9.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2242,7 +2230,6 @@ dependencies = [
     { name = "django-activity-stream" },
     { name = "django-allauth", extra = ["idp-oidc", "mfa"] },
     { name = "django-axes", extra = ["ipware"] },
-    { name = "django-bootstrap-breadcrumbs2" },
     { name = "django-cors-headers" },
     { name = "django-crispy-forms" },
     { name = "django-environ" },
@@ -2299,7 +2286,6 @@ requires-dist = [
     { name = "django-activity-stream", specifier = "~=2.0.0" },
     { name = "django-allauth", extras = ["idp-oidc", "mfa"], specifier = "~=65.22.1" },
     { name = "django-axes", extras = ["ipware"], specifier = "~=9.1.0" },
-    { name = "django-bootstrap-breadcrumbs2", specifier = "==1.0.0" },
     { name = "django-cors-headers", specifier = "~=4.9.0" },
     { name = "django-crispy-forms", specifier = "~=2.5" },
     { name = "django-environ", specifier = "~=0.14.0" },

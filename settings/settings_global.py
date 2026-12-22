@@ -110,9 +110,6 @@ INSTALLED_APPS = [
     'drf_spectacular',
     'drf_spectacular_sidecar',
 
-    # Breadcrumbs
-    'django_bootstrap_breadcrumbs',
-
     # CORS
     'corsheaders',
 
@@ -213,7 +210,6 @@ TEMPLATES = [
                 'django.template.context_processors.static',
                 'django.template.context_processors.tz',
                 'django.contrib.messages.context_processors.messages',
-                # Breadcrumbs
                 'django.template.context_processors.request',
             ],
             'loaders': [

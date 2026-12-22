@@ -1,5 +1,5 @@
 {% extends "template.html" %}
-{% load i18n wger_extras django_bootstrap_breadcrumbs %}
+{% load i18n wger_extras %}
 
 {% block template %}
 
@@ -55,7 +55,7 @@
                 {% endfor %}
             {% endif %}
 
-            {% render_breadcrumbs "django_bootstrap_breadcrumbs/bootstrap4.html" %}
+            {% render_breadcrumbs %}
 
             <div id="content">
                 {% block content %}{% endblock %}
