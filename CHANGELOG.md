@@ -70,6 +70,8 @@ Progression requirements can now reference the top of the prescribed range via t
   trophies that are not repeatable as unearned.
 * Creating guest accounts with demo entries is now limited to 10 per IP address
   and day. Above that, visitors get an empty guest account.
+* A birthdate on February 29 can be saved in the profile, before it failed with
+  a server error.
 
 ## New settings
 *(for self-hoster)*
