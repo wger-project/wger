@@ -250,7 +250,7 @@ def fetch_image_from_off(ingredient: Ingredient):
         image_id: str = image_data[image_key]['imgid']
         uploader_name: str = image_data[image_id]['uploader']
     except KeyError as e:
-        logger.info('could not load all image information, skipping...', e)
+        logger.info('could not load all image information, skipping: %s', e)
         return
 
     # The OFF library sends its requests without a timeout
