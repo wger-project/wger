@@ -161,6 +161,82 @@ class ExerciseInfoFilterApiTestCase(BaseTestCase, ApiBaseTestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(len(results), 1)
 
+    def test_filter_by_language_id(self):
+        """
+        Filtering exerciseinfo by ``language`` ID returns only exercises with a
+        translation in that language (#1119).
+        """
+        expected_de_ids = set(
+            Exercise.objects.filter(translations__language_id=1).values_list('id', flat=True)
+        )
+        expected_en_ids = set(
+            Exercise.objects.filter(translations__language_id=2).values_list('id', flat=True)
+        )
+        self.assertNotEqual(expected_de_ids, expected_en_ids)
+
+        response_de = self.client.get(reverse('exerciseinfo-list'), {'language': 1})
+        self.assertEqual(response_de.status_code, status.HTTP_200_OK)
+        self.assertEqual({item['id'] for item in self._results(response_de)}, expected_de_ids)
+
+        response_en = self.client.get(reverse('exerciseinfo-list'), {'language': 2})
+        self.assertEqual(response_en.status_code, status.HTTP_200_OK)
+        self.assertEqual({item['id'] for item in self._results(response_en)}, expected_en_ids)
+
+    def test_filter_by_language_id_in(self):
+        """
+        Filtering exerciseinfo by comma-separated ``language__in`` IDs works.
+        """
+        expected_ids = set(
+            Exercise.objects.filter(translations__language_id__in=[1, 2]).values_list(
+                'id', flat=True
+            )
+        )
+        response = self.client.get(reverse('exerciseinfo-list'), {'language__in': '1,2'})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual({item['id'] for item in self._results(response)}, expected_ids)
+
+    def test_search_with_language_id(self):
+        """
+        Combining ``name__search`` with ``language`` or ``language__in`` restricts matches
+        to those languages.
+        """
+        response_en = self.client.get(
+            reverse('exerciseinfo-list'),
+            {'name__search': 'Weitere', 'language': 2},
+        )
+        self.assertEqual(response_en.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(self._results(response_en)), 0)
+
+        response_de = self.client.get(
+            reverse('exerciseinfo-list'),
+            {'name__search': 'Weitere', 'language': 1},
+        )
+        self.assertEqual(response_de.status_code, status.HTTP_200_OK)
+        results = self._results(response_de)
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0]['id'], 4)
+
+        response_in = self.client.get(
+            reverse('exerciseinfo-list'),
+            {'name__search': 'Weitere', 'language__in': '1,2'},
+        )
+        self.assertEqual(response_in.status_code, status.HTTP_200_OK)
+        results_in = self._results(response_in)
+        self.assertEqual(len(results_in), 1)
+        self.assertEqual(results_in[0]['id'], 4)
+
+    def test_filter_by_invalid_language_id_returns_400(self):
+        """
+        Invalid language IDs return HTTP 400 rather than silently returning all rows.
+        """
+        response = self.client.get(reverse('exerciseinfo-list'), {'language': 'not-a-number'})
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+        response_in = self.client.get(
+            reverse('exerciseinfo-list'), {'language__in': '1,not-a-number'}
+        )
+        self.assertEqual(response_in.status_code, status.HTTP_400_BAD_REQUEST)
+
 
 @requires_postgres
 class ExerciseInfoSearchRankingApiTestCase(BaseTestCase, ApiBaseTestCase):

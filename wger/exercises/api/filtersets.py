@@ -36,12 +36,17 @@ from django_filters import rest_framework as filters
 from rest_framework.filters import OrderingFilter
 
 # wger
+from wger.core.models import Language
 from wger.exercises.models import (
     Exercise,
     Translation,
 )
 from wger.utils.db import is_postgres_db
 from wger.utils.language import load_language
+
+
+class NumberInFilter(filters.BaseInFilter, filters.NumberFilter):
+    """Comma-separated integer ID filter (matches django-filter's ``__in`` lookup)."""
 
 
 class RelevanceOrderingFilter(OrderingFilter):
@@ -93,6 +98,15 @@ class ExerciseFilterSet(ExerciseListFilterSet):
 
     name__search = filters.CharFilter(method='search_name_fulltext')
     name__exact = filters.CharFilter(method='search_name_exact')
+    language = filters.ModelChoiceFilter(
+        queryset=Language.objects.all(),
+        method='search_language',
+        help_text='Filter by language ID.',
+    )
+    language__in = NumberInFilter(
+        method='search_language_in',
+        help_text='Filter by language IDs. Multiple values may be separated by commas.',
+    )
     language__code = filters.CharFilter(
         method='search_language_code',
         help_text=(
@@ -102,9 +116,15 @@ class ExerciseFilterSet(ExerciseListFilterSet):
     )
 
     def _languages_from_params(self):
+        languages = []
+        cleaned = getattr(self.form, 'cleaned_data', {})
+        if language := cleaned.get('language'):
+            languages.append(language)
+        if language_ids := cleaned.get('language__in'):
+            languages.extend(Language.objects.filter(pk__in=language_ids))
         if languages_param := self.data.get('language__code'):
-            return [load_language(code) for code in set(languages_param.split(','))]
-        return None
+            languages.extend(load_language(code) for code in set(languages_param.split(',')))
+        return list(dict.fromkeys(languages)) or None
 
     def _filter_by_translation(self, queryset: QuerySet, q_expr: Q) -> QuerySet:
         translation_subquery = Translation.objects.filter(exercise=OuterRef('pk')).filter(q_expr)
@@ -180,6 +200,24 @@ class ExerciseFilterSet(ExerciseListFilterSet):
             queryset=queryset,
             q_expr=Q(name__icontains=value) | Q(alias__alias__icontains=value),
         )
+
+    def search_language(self, queryset: QuerySet, name: str, value: Language):
+        if not value:
+            return queryset
+
+        if self.data.get('name__search') or self.data.get('name__exact'):
+            return queryset
+
+        return queryset.filter(translations__language=value).distinct()
+
+    def search_language_in(self, queryset: QuerySet, name: str, value: list[int]):
+        if not value:
+            return queryset
+
+        if self.data.get('name__search') or self.data.get('name__exact'):
+            return queryset
+
+        return queryset.filter(translations__language_id__in=value).distinct()
 
     def search_language_code(self, queryset: QuerySet, name: str, value: str):
         if not value:
