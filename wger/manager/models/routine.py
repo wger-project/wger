@@ -25,9 +25,7 @@ from decimal import Decimal
 from typing import List
 
 # Django
-from django.conf import settings
 from django.contrib.auth.models import User
-from django.core.cache import cache
 from django.db import models
 from django.db.models import Prefetch
 from django.urls import reverse
@@ -41,6 +39,7 @@ from wger.manager.dataclasses import (
     RoutineLogData,
     WorkoutDayData,
 )
+from wger.manager.date_sequence_cache import DateSequenceCache
 from wger.manager.managers import (
     PublicRoutineTemplateManager,
     RoutineManager,
@@ -190,11 +189,17 @@ class Routine(models.Model):
         Without history the owner's sessions and logs are ignored, as for a fresh copy.
         This variant is not cached here, only per user in the API.
         """
+        return self.get_date_sequence_snapshot(with_history=with_history).value
+
+    def get_date_sequence_snapshot(
+        self, *, with_history: bool
+    ) -> DateSequenceCache[list[WorkoutDayData]]:
+        """Return the projection and the deadline tied to its calculation."""
         cache_key = CacheKeyMapper.routine_date_sequence_key(self.id)
         if with_history:
-            cached_data = cache.get(cache_key)
-            if cached_data is not None:
-                return cached_data
+            cached = DateSequenceCache.get(cache_key)
+            if cached is not None:
+                return cached
 
         # wger
         from wger.manager.models import (
@@ -242,11 +247,12 @@ class Routine(models.Model):
         )
 
         if not days:
-            return []
+            return DateSequenceCache([])
 
         # Precompute session dates from prefetched logs. The zone is the same
         # for every session of this routine's user, fetch it once
         tz = self.user.userprofile.zone_info
+        today = timezone.localdate(timezone=tz)
         workout_session_map = defaultdict(set)
         if with_history:
             for day in days:
@@ -282,7 +288,7 @@ class Routine(models.Model):
             can_proceed = (
                 not current_day.need_logs_to_advance
                 or (current_day.need_logs_to_advance and has_session)
-                or current_date > timezone.localdate(timezone=tz)
+                or current_date > today
             )
 
             wrapped = False
@@ -328,22 +334,16 @@ class Routine(models.Model):
             current_date += datetime.timedelta(days=1)
             is_first = False
 
-        # For need_logs_to_advance days the sequence bakes in today's date (future
-        # dates are optimistically advanced), so that projection is only valid for the
-        # current local day. Cap the TTL to the next local midnight in that case
-        # otherwise the cached calendar keeps showing a stale "today" until the next
-        # mutation
-        ttl = settings.WGER_SETTINGS['ROUTINE_CACHE_TTL']
+        expires_at = None
         if any(day.need_logs_to_advance for day in days_list):
-            now = timezone.localtime(timezone=tz)
-            next_midnight = (now + datetime.timedelta(days=1)).replace(
-                hour=0, minute=0, second=0, microsecond=0
-            )
-            ttl = min(ttl, max(1, int((next_midnight - now).total_seconds())))
+            expires_at = datetime.datetime.combine(
+                today + datetime.timedelta(days=1), datetime.time.min, tzinfo=tz
+            ).astimezone(datetime.timezone.utc)
 
+        snapshot = DateSequenceCache(sequence, expires_at)
         if with_history:
-            cache.set(cache_key, sequence, ttl)
-        return sequence
+            snapshot.store(cache_key)
+        return snapshot
 
     def data_for_day(self, date=None) -> WorkoutDayData | None:
         """
