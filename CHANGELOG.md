@@ -58,6 +58,9 @@ Progression requirements can now reference the top of the prescribed range via t
   this change.
 * Sets with "Until Failure" or "Max Reps" but no repetitions value keep their
   unit in the routine API and show it in the set text.
+* Progressions that subtract (e.g. lowering the RiR every week) stop at zero
+  instead of turning negative, and very large progression results no longer
+  break the routine date sequences with a server error after rounding.
 * The exercise and ingredient syncs no longer hang forever when the remote
   server stops answering. Requests to it now time out, see
   `WGER_REQUEST_TIMEOUT`.

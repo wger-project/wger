@@ -32,8 +32,14 @@ from wger.manager.dataclasses import ConfigRequirements
 # are already capped, percent operations can potetially grow beyond that
 # limit. These caps MUST mirror the ``max_digits`` / ``decimal_places`` of the
 # display serializer fields (see ``SetConfigDataSerializer``) and this model
-MAX_COMPOUND_VALUE = Decimal('9999.99')
-"""Cap for weight / repetitions / rest: max_digits=6, decimal_places=2."""
+MAX_COMPOUND_VALUE = Decimal('9949.99')
+"""
+Cap for weight / repetitions / rest (display serializer fields: max_digits=6, decimal_places=2).
+
+Leaves room for the display rounding: rounding to the nearest multiple of a step of up
+to 99.99 (the largest weight or repetition rounding) adds at most half a step, so the
+result still fits 9999.99.
+"""
 
 MAX_COMPOUND_RIR = Decimal('9.5')
 """

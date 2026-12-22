@@ -150,7 +150,9 @@ def _apply_config_value(
         else:
             out -= step
 
-    # Safety net
+    # Safety net, the config values can't be negative either
+    if out < 0:
+        out = Decimal(0)
     if out > max_value:
         out = max_value
 

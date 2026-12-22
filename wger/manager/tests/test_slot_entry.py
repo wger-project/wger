@@ -1848,6 +1848,40 @@ class WalkConfigValuesTestCase(SimpleTestCase):
 
         self.assertEqual(result, MAX_COMPOUND_RIR)
 
+    def test_value_does_not_go_below_zero(self):
+        """Repeated subtractions stop at zero, e.g. RiR doesn't turn into RPE above 10"""
+
+        configs = [
+            RiRConfig(iteration=1, value=3, operation=OperationChoices.REPLACE),
+            RiRConfig(
+                iteration=2,
+                value=1,
+                operation=OperationChoices.MINUS,
+                step=StepChoices.ABSOLUTE,
+                repeat=True,
+            ),
+        ]
+
+        self.assertEqual(
+            SlotEntry.walk_config_values(configs, 10, max_value=MAX_COMPOUND_RIR),
+            0,
+        )
+
+    def test_percent_below_zero(self):
+        """A percent subtraction of more than 100% results in zero"""
+
+        configs = [
+            WeightConfig(iteration=1, value=80, operation=OperationChoices.REPLACE),
+            WeightConfig(
+                iteration=2,
+                value=150,
+                operation=OperationChoices.MINUS,
+                step=StepChoices.PERCENT,
+            ),
+        ]
+
+        self.assertEqual(SlotEntry.walk_config_values(configs, 2), 0)
+
     def test_value_below_cap_is_unchanged(self):
         configs = [
             WeightConfig(iteration=1, value=80, operation=OperationChoices.REPLACE),

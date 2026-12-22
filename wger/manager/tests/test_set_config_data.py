@@ -23,7 +23,10 @@ from wger.manager.dataclasses import (
     SlotData,
     round_value,
 )
-from wger.manager.models.abstract_config import MAX_COMPOUND_RIR
+from wger.manager.models.abstract_config import (
+    MAX_COMPOUND_RIR,
+    MAX_COMPOUND_VALUE,
+)
 
 
 class SetConfigDataTestCase(WgerTestCase):
@@ -188,6 +191,21 @@ class SetConfigDataTestCase(WgerTestCase):
         data = SetConfigDataSerializer(self.config).data
 
         self.assertEqual(Decimal(data['rir']), capped_rir)
+
+    def test_capped_value_serializes_without_overflow(self):
+        """
+        The capped weight, repetitions and rest still fit their DecimalField after
+        rounding to the largest possible step, or to whole seconds for the rest
+        """
+        self.config.weight = round_value(MAX_COMPOUND_VALUE, Decimal('99.99'))
+        self.config.repetitions = round_value(MAX_COMPOUND_VALUE, Decimal('2.5'))
+        self.config.rest = round_value(MAX_COMPOUND_VALUE, 1)
+
+        data = SetConfigDataSerializer(self.config).data
+
+        self.assertEqual(Decimal(data['weight']), self.config.weight)
+        self.assertEqual(Decimal(data['repetitions']), self.config.repetitions)
+        self.assertEqual(Decimal(data['rest']), self.config.rest)
 
 
 class SetConfigDataUnitsTestCase(WgerTestCase):
