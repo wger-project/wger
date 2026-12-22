@@ -21,10 +21,15 @@ def validate_iso_date(value):
     Accept a date or datetime in ISO-8601 form.
 
     Django's `parse_datetime` covers full ISO-8601 (with or without timezone),
-    `parse_date` covers the common short form `YYYY-MM-DD`. Both return None
-    on a non-matching string rather than raising, so we test them in order.
+    `parse_date` covers the common short form `YYYY-MM-DD`. They return None
+    on a non-matching string and raise ValueError for out-of-range components,
+    so we test them in order.
     """
-    if parse_datetime(value) is None and parse_date(value) is None:
+    try:
+        valid = parse_datetime(value) is not None or parse_date(value) is not None
+    except ValueError:
+        valid = False
+    if not valid:
         raise ValidationError(
             f'"{value}" is not a valid ISO-8601 date or datetime '
             f'(e.g. "2026-04-01" or "2026-04-01T00:00:00Z").'

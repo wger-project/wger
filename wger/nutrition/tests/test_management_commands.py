@@ -112,6 +112,27 @@ class SyncIngredientsAsyncCommandTestCase(SimpleTestCase):
         task.delay.assert_not_called()
 
 
+class SyncIngredientsCommandTestCase(SimpleTestCase):
+    """
+    Tests the sync-ingredients command
+    """
+
+    module = import_module('wger.nutrition.management.commands.sync-ingredients')
+    base_module = import_module('wger.core.management.wger_command')
+
+    def test_invalid_since_is_refused(self):
+        """An impossible --since date is rejected before any sync starts"""
+        with (
+            mock.patch.object(self.module, 'check_min_server_version'),
+            mock.patch.object(self.base_module, 'check_min_server_version'),
+            mock.patch.object(self.module, 'sync_ingredients') as sync,
+        ):
+            with self.assertRaisesMessage(CommandError, 'is not a valid ISO-8601'):
+                call_command('sync-ingredients', '--since', '2026-02-30', stdout=StringIO())
+
+        sync.assert_not_called()
+
+
 class ImportUsdaProductsCommandTestCase(WgerTestCase):
     """
     Tests the import-usda-products command

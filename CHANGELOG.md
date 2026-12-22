@@ -61,6 +61,8 @@ Progression requirements can now reference the top of the prescribed range via t
 * The exercise and ingredient syncs no longer hang forever when the remote
   server stops answering. Requests to it now time out, see
   `WGER_REQUEST_TIMEOUT`.
+* `sync-ingredients --since` rejects impossible dates and times with a
+  validation error instead of crashing with a traceback.
 * Gallery and exercise images with more than about 89 megapixels are now
   rejected on upload.
 * `wger load-online-fixtures` downloads the ingredient fixture from
