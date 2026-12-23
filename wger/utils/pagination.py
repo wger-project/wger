@@ -38,6 +38,12 @@ class IngredientLimitOffsetPagination(WgerLimitOffsetPagination):
 
     count_cap = 1000
 
+    def paginate_queryset(self, queryset, request, view=None):
+        page = super().paginate_queryset(queryset, request, view)
+        if page and self.count == self.count_cap and queryset.query.where:
+            return page[: self.count - self.offset]
+        return page
+
     def get_count(self, queryset):
         # Mirrors ApproximateCountQuerySet.count(): no WHERE means no filter
         if not getattr(queryset, 'query', None) or not queryset.query.where:

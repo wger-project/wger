@@ -437,6 +437,21 @@ class SearchIngredientApiTestCase(
 
                 self.assertEqual(filterset.qs.query.order_by[-1], 'id')
 
+    @patch.object(IngredientViewSet.pagination_class, 'count_cap', 3)
+    def test_filtered_pages_stop_at_the_reported_count(self):
+        self.prepare_personal_search()
+        for endpoint in ('api-ingredient-list', 'api-ingredientinfo-list'):
+            for offset, expected_size in ((2, 1), (3, 0)):
+                with self.subTest(endpoint=endpoint, offset=offset):
+                    response = self.client.get(
+                        reverse(endpoint),
+                        {'name__search': 'history', 'limit': 2, 'offset': offset},
+                    )
+                    self.assertEqual(response.status_code, status.HTTP_200_OK)
+                    self.assertEqual(response.data['count'], 3)
+                    self.assertEqual(len(response.data['results']), expected_size)
+                    self.assertIsNone(response.data['next'])
+
     def test_basic_search_logged_out(self):
         """
         Logged-out users are also allowed to use the search
