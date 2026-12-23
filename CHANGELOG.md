@@ -70,6 +70,9 @@ Progression requirements can now reference the top of the prescribed range via t
   trophies that are not repeatable as unearned.
 * Creating guest accounts with demo entries is now limited to 10 per IP address
   and day. Above that, visitors get an empty guest account.
+* The routine reminder emails (`email-reminders`) now look at the routine that
+  ends last instead of the oldest one, so users with a running routine are no
+  longer reminded about an old one.
 
 ## New settings
 *(for self-hoster)*
