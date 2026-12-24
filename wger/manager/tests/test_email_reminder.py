@@ -131,3 +131,52 @@ class EmailReminderTestCase(WgerTestCase):
 
         call_command('email-reminders')
         self.assertEqual(len(mail.outbox), 0)
+
+    def test_reminder_newer_routine_running(self):
+        """
+        Test that an expired routine is ignored if a newer one is running
+        """
+        Routine.objects.exclude(user_id=2).delete()
+        today = datetime.date.today()
+        Routine.objects.create(
+            user_id=2,
+            name='Current routine',
+            start=today - datetime.timedelta(days=2),
+            end=today + datetime.timedelta(weeks=8),
+        )
+
+        call_command('email-reminders')
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_reminder_older_routine_running(self):
+        """
+        Test that an expired routine is ignored if an older one is still running
+        """
+        Routine.objects.exclude(user_id=2).delete()
+        today = datetime.date.today()
+        Routine.objects.create(
+            user_id=2,
+            name='Long routine',
+            start=today - datetime.timedelta(weeks=12),
+            end=today + datetime.timedelta(weeks=2),
+        )
+
+        call_command('email-reminders')
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_reminder_several_expired_routines(self):
+        """
+        Test that the reminder is about the routine that expired last
+        """
+        Routine.objects.exclude(user_id=2).delete()
+        today = datetime.date.today()
+        Routine.objects.create(
+            user_id=2,
+            name='Previous routine',
+            start=today - datetime.timedelta(weeks=30),
+            end=today - datetime.timedelta(weeks=20),
+        )
+
+        call_command('email-reminders')
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('expired 3 days ago', mail.outbox[0].body)
