@@ -414,6 +414,26 @@ class IngredientValuesTestCase(WgerTestCase):
         self.user_login('test')
         self.calculate_value()
 
+    def test_unit_without_ingredient_parameter(self):
+        """
+        The unit is checked against the ingredient of the URL, no extra parameter needed
+        """
+        url = reverse('api-ingredient-get-values', kwargs={'pk': 1})
+        response = self.client.get(url, {'amount': 1, 'unit': 2})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['energy'], 392.48)
+
+    def test_unit_of_another_ingredient(self):
+        """
+        A unit of another ingredient is rejected, even if that ingredient is passed
+        """
+        url = reverse('api-ingredient-get-values', kwargs={'pk': 2})
+        response = self.client.get(url, {'amount': 1, 'unit': 2, 'ingredient': 1})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('unit', response.json()['errors'])
+
 
 class IngredientTestCase(WgerTestCase):
     """
