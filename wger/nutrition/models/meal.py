@@ -89,7 +89,13 @@ class Meal(models.Model):
         """
         nutritional_values = NutritionalValues()
 
-        for item in self.mealitem_set.select_related():
+        # Reuse the items if the caller prefetched them (e.g. the nutritionplaninfo endpoint)
+        if 'mealitem_set' in getattr(self, '_prefetched_objects_cache', {}):
+            items = self.mealitem_set.all()
+        else:
+            items = self.mealitem_set.select_related('ingredient', 'weight_unit')
+
+        for item in items:
             nutritional_values += item.get_nutritional_values()
 
         return nutritional_values

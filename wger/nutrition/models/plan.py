@@ -140,7 +140,11 @@ class NutritionPlan(models.Model):
             }
 
             # Energy
-            for meal in self.meal_set.select_related():
+            meals = self.meal_set.prefetch_related(
+                'mealitem_set__ingredient',
+                'mealitem_set__weight_unit',
+            )
+            for meal in meals:
                 nutritional_values += meal.get_nutritional_values()
             result['total'] = nutritional_values
 
