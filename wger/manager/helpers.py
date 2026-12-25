@@ -32,7 +32,10 @@ from reportlab.platypus import (
 # wger
 from wger.exercises.models import Exercise
 from wger.manager.dataclasses import WorkoutDayData
-from wger.manager.models import Routine
+from wger.manager.models import (
+    Routine,
+    SlotEntry,
+)
 from wger.utils.cache import CacheKeyMapper
 from wger.utils.pdf import (
     header_colour,
@@ -200,7 +203,10 @@ def reset_routine_cache(instance: Routine, structure: bool = True):
         cache.delete(CacheKeyMapper.routine_api_structure_key(instance.id, instance.user_id))
 
     if instance.pk:
-        for day in instance.days.all():
-            for slot in day.slots.all():
-                for entry in slot.entries.all():
-                    cache.delete(CacheKeyMapper.slot_entry_configs_key(entry.id))
+        entries = SlotEntry.objects.filter(slot__day__routine=instance)
+        cache.delete_many(
+            [
+                CacheKeyMapper.slot_entry_configs_key(pk)
+                for pk in entries.values_list('pk', flat=True)
+            ]
+        )

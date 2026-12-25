@@ -25,7 +25,12 @@ from django.utils import timezone
 from wger.core.models import UserProfile
 from wger.core.tests.api_base_test import ApiBaseTestCase
 from wger.core.tests.base_testcase import BaseTestCase
+from wger.manager.helpers import reset_routine_cache
 from wger.manager.models import (
+    Day,
+    Routine,
+    Slot,
+    SlotEntry,
     WorkoutLog,
     WorkoutSession,
 )
@@ -135,3 +140,36 @@ class RoutineCacheInvalidationTestCase(BaseTestCase, ApiBaseTestCase):
 
         for key in self.volatile_keys:
             self.assertIsNotNone(cache.get(key))
+
+    def test_reset_deletes_the_configs_of_every_slot_entry(self):
+        """
+        The configs of all entries of the routine are reset, others are kept
+        """
+        other_day = Day.objects.create(routine_id=2, order=1)
+        other_slot = Slot.objects.create(day=other_day)
+        other = SlotEntry.objects.create(slot=other_slot, exercise_id=1).pk
+        own = SlotEntry.objects.filter(slot__day__routine=self.ROUTINE_ID)
+        own = set(own.values_list('pk', flat=True))
+        self.assertTrue(own)
+        for pk in own | {other}:
+            cache.set(CacheKeyMapper.slot_entry_configs_key(pk), 'cached')
+
+        reset_routine_cache(Routine.objects.get(pk=self.ROUTINE_ID))
+
+        for pk in own:
+            self.assertIsNone(cache.get(CacheKeyMapper.slot_entry_configs_key(pk)))
+        self.assertEqual(cache.get(CacheKeyMapper.slot_entry_configs_key(other)), 'cached')
+
+    def test_reset_query_count_does_not_grow_with_the_routine(self):
+        """
+        One query finds the slot entries, whatever the number of days and slots
+        """
+        for order in range(5):
+            day = Day.objects.create(routine_id=self.ROUTINE_ID, order=10 + order)
+            for _ in range(4):
+                slot = Slot.objects.create(day=day)
+                SlotEntry.objects.create(slot=slot, exercise_id=1)
+
+        routine = Routine.objects.get(pk=self.ROUTINE_ID)
+        with self.assertNumQueries(1):
+            reset_routine_cache(routine)
