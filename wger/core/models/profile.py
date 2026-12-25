@@ -61,10 +61,11 @@ def birthdate_validator(birthdate):
     Checks to see if entered birthdate (datetime.date object) is
     between 10 and 100 years of age.
     """
-    max_year = birthdate.replace(year=(birthdate.year + 100))
-    min_year = birthdate.replace(year=(birthdate.year + 10))
+    # Tuples instead of dates: the 10th or 100th birthday of a February 29 doesn't exist
     today = datetime.date.today()
-    if today > max_year or today < min_year:
+    oldest = (today.year - 100, today.month, today.day)
+    youngest = (today.year - 10, today.month, today.day)
+    if not oldest <= (birthdate.year, birthdate.month, birthdate.day) <= youngest:
         raise ValidationError(
             _('%(birthdate)s is not a valid birthdate'),
             params={'birthdate': birthdate},
