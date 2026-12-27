@@ -70,6 +70,9 @@ Progression requirements can now reference the top of the prescribed range via t
   trophies that are not repeatable as unearned.
 * Creating guest accounts with demo entries is now limited to 10 per IP address
   and day. Above that, visitors get an empty guest account.
+* The iCal export of a routine now has the correct format version and all required
+  event properties. The ids of the events stay the same between exports, so
+  calendar apps can update them on a new import instead of adding duplicates.
 
 ## New settings
 *(for self-hoster)*
