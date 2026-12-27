@@ -12,14 +12,18 @@
 #
 # You should have received a copy of the GNU Affero General Public License
 
+# Standard Library
+import datetime
+
 # Django
 from django.urls import reverse
 
+# Third Party
+from icalendar import Calendar
+
 # wger
 from wger.core.tests.base_testcase import WgerTestCase
-
-
-# TODO: parse the generated calendar files with the icalendar library
+from wger.manager.models import Routine
 
 
 class WorkoutICalExportTestCase(WgerTestCase):
@@ -66,3 +70,46 @@ class WorkoutICalExportTestCase(WgerTestCase):
 
         self.user_login('admin')
         self.export_ical(fail=True)
+
+
+class WorkoutICalContentTestCase(WgerTestCase):
+    """
+    Tests the content of the exported calendar
+    """
+
+    def get_calendar(self) -> Calendar:
+        """
+        Exports the routine and parses the result
+        """
+        self.user_login('admin')
+        response = self.client.get(reverse('manager:routine:ical', kwargs={'pk': 1}))
+        self.assertEqual(response.status_code, 200)
+        return Calendar.from_ical(response.content)
+
+    def test_calendar_version(self):
+        """
+        The version is the one of the iCalendar format
+        """
+        self.assertEqual(self.get_calendar()['version'], '2.0')
+
+    def test_events(self):
+        """
+        There is one all-day event with all required properties per training day
+        """
+        events = self.get_calendar().walk('VEVENT')
+        dates = [day.date for day in Routine.objects.get(pk=1).date_sequence if day.day]
+
+        self.assertGreater(len(dates), 1)
+        self.assertEqual([event.decoded('dtstart') for event in events], dates)
+        for event in events:
+            self.assertIn('dtstamp', event)
+            self.assertEqual(event.duration, datetime.timedelta(days=1))
+
+    def test_uids(self):
+        """
+        Every event has its own UID, which stays the same in the next export
+        """
+        uids = [event['uid'] for event in self.get_calendar().walk('VEVENT')]
+
+        self.assertEqual(len(uids), len(set(uids)))
+        self.assertEqual(uids, [event['uid'] for event in self.get_calendar().walk('VEVENT')])

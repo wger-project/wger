@@ -16,14 +16,15 @@
 
 # Standard Library
 import logging
-import uuid
 
 # Django
+from django.contrib.sites.models import Site
 from django.http import (
     HttpResponse,
     HttpResponseForbidden,
 )
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 
 # Third Party
 from icalendar import (
@@ -33,7 +34,6 @@ from icalendar import (
 
 # wger
 from wger.manager.models import Routine
-from wger.version import get_version
 
 
 logger = logging.getLogger(__name__)
@@ -59,7 +59,8 @@ def get_calendar():
     """
     calendar = Calendar()
     calendar.add('prodid', '-//wger Workout Manager//wger.de//')
-    calendar.add('version', get_version())
+    # Version of the iCalendar format, not of wger
+    calendar.add('version', '2.0')
     return calendar
 
 
@@ -69,6 +70,9 @@ def get_events_workout(calendar, routine: Routine):
     the calendar.
     """
 
+    domain = Site.objects.get_current().domain
+    now = timezone.now()
+
     for day_data in routine.date_sequence:
         if day_data.day is None or day_data.day.is_rest:
             continue
@@ -76,9 +80,11 @@ def get_events_workout(calendar, routine: Routine):
         event = Event()
         event.add('summary', day_data.day.name)
         event.add('description', day_data.day.description)
+        # Without an end the event lasts the whole day
         event.add('dtstart', day_data.date)
-        event.add('dtend', day_data.date)
-        event['uid'] = uuid.uuid4()
+        event.add('dtstamp', now)
+        # Stable, so that a new import updates the events instead of duplicating them
+        event.add('uid', f'routine-{routine.pk}-{day_data.date.isoformat()}@{domain}')
         event.add('priority', 5)
         calendar.add_component(event)
 
