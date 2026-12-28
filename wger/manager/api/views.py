@@ -21,9 +21,15 @@ from django.core.cache import cache
 from django.db.models import Q
 
 # Third Party
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
-from rest_framework import viewsets
+from rest_framework import (
+    status,
+    viewsets,
+)
 from rest_framework.decorators import action
+from rest_framework.parsers import MultiPartParser
+from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 
 # wger
@@ -33,6 +39,7 @@ from wger.manager.api.filtersets import (
     WorkoutSessionFilterSet,
 )
 from wger.manager.api.permissions import RoutinePermission
+from wger.manager.api.renderers import CsvDownloadRenderer
 from wger.manager.api.serializers import (
     DaySerializer,
     LogDisplaySerializer,
@@ -45,6 +52,10 @@ from wger.manager.api.serializers import (
     RepetitionsConfigSerializer,
     RestConfigSerializer,
     RiRConfigSerializer,
+    RoutineCsvErrorListSerializer,
+    RoutineCsvUploadSerializer,
+    RoutineImportPreviewSerializer,
+    RoutineImportSerializer,
     RoutineSerializer,
     RoutineStructureSerializer,
     SetNrConfigSerializer,
@@ -56,6 +67,16 @@ from wger.manager.api.serializers import (
     WorkoutLogSerializer,
     WorkoutSessionSerializer,
 )
+from wger.manager.consts import MAX_IMPORT_FILE_SIZE
+from wger.manager.csv_downloads import (
+    exercises_response,
+    template_response,
+)
+from wger.manager.csv_import import (
+    RoutineCsvException,
+    parse_routine_csv,
+)
+from wger.manager.csv_preview import build_preview
 from wger.manager.models import (
     Day,
     MaxRepetitionsConfig,
@@ -206,6 +227,80 @@ class RoutineViewSet(viewsets.ModelViewSet):
         cache.set(cache_key, out, settings.WGER_SETTINGS['ROUTINE_CACHE_TTL'])
 
         return Response(out)
+
+    @extend_schema(responses={(200, 'text/csv'): OpenApiTypes.STR})
+    @action(
+        detail=False,
+        url_path='import-template',
+        renderer_classes=[JSONRenderer, CsvDownloadRenderer],
+        pagination_class=None,
+    )
+    def import_template(self, request):
+        """
+        Download a CSV file with an example routine, in the format of the import.
+        """
+        return template_response()
+
+    @extend_schema(responses={(200, 'text/csv'): OpenApiTypes.STR})
+    @action(
+        detail=False,
+        url_path='import-exercises',
+        renderer_classes=[JSONRenderer, CsvDownloadRenderer],
+        pagination_class=None,
+    )
+    def import_exercises(self, request):
+        """
+        Download a CSV file with the names of all exercises, to use them in an import.
+        """
+        return exercises_response()
+
+    @extend_schema(
+        request={'multipart/form-data': RoutineCsvUploadSerializer},
+        responses={200: RoutineImportPreviewSerializer, 400: RoutineCsvErrorListSerializer},
+    )
+    @action(
+        detail=False,
+        methods=['post'],
+        url_path='import-preview',
+        parser_classes=[MultiPartParser],
+        pagination_class=None,
+    )
+    def import_preview(self, request):
+        """
+        Read a routine from a CSV file, without saving anything.
+
+        The days can be sent to the import endpoint. Exercises without a clear match are
+        null and have to be set first, their names are listed with suggestions.
+        """
+        upload = RoutineCsvUploadSerializer(data=request.data)
+        upload.is_valid(raise_exception=True)
+
+        try:
+            # One byte more is enough for the parser to notice that the file is too large
+            days = parse_routine_csv(upload.validated_data['file'].read(MAX_IMPORT_FILE_SIZE + 1))
+        except RoutineCsvException as e:
+            return Response(
+                RoutineCsvErrorListSerializer({'errors': e.errors}).data,
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        preview = build_preview(days, weight_unit=request.user.userprofile.weight_unit)
+        return Response(RoutineImportPreviewSerializer(preview).data)
+
+    @extend_schema(request=RoutineImportSerializer, responses={201: RoutineSerializer})
+    @action(detail=False, methods=['post'], url_path='import', url_name='import')
+    def import_routine(self, request):
+        """
+        Create a private routine with all its days, exercises and starting values.
+
+        The payload uses the format of the structure endpoint. Either everything is
+        created or nothing.
+        """
+        serializer = RoutineImportSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        routine = serializer.save(user=request.user)
+
+        return Response(RoutineSerializer(routine).data, status=status.HTTP_201_CREATED)
 
     @staticmethod
     def get_owner_objects():
