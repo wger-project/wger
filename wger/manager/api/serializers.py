@@ -599,6 +599,114 @@ class RoutineImportSerializer(RoutineSerializer):
         return routine
 
 
+class RoutineCsvUploadSerializer(serializers.Serializer):
+    """
+    Upload of a CSV file with a routine
+    """
+
+    # The parser reports empty files, so that all file errors have the same format
+    file = serializers.FileField(allow_empty_file=True)
+
+
+class RoutineCsvErrorSerializer(serializers.Serializer):
+    """
+    An error in a CSV file, the position is null if it concerns the whole file
+    """
+
+    row = serializers.IntegerField(allow_null=True)
+    line_start = serializers.IntegerField(allow_null=True)
+    line_end = serializers.IntegerField(allow_null=True)
+    column = serializers.CharField(allow_null=True)
+    message = serializers.CharField()
+
+
+class RoutineCsvErrorListSerializer(serializers.Serializer):
+    """
+    All errors found in a CSV file
+    """
+
+    errors = RoutineCsvErrorSerializer(many=True)
+
+
+class ExerciseSuggestionSerializer(serializers.Serializer):
+    """
+    An exercise the user can choose for a name
+    """
+
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+
+
+class UnmatchedExerciseSerializer(serializers.Serializer):
+    """
+    A name in a CSV file without a clear match
+    """
+
+    name = serializers.CharField()
+    suggestions = ExerciseSuggestionSerializer(many=True)
+
+
+class SlotEntryImportPreviewSerializer(SlotEntryImportSerializer):
+    """
+    Slot entry in the preview, the exercise is null if there is no clear match
+    """
+
+    exercise = serializers.IntegerField(allow_null=True)
+    exercise_name = serializers.CharField()
+    repetition_unit = serializers.IntegerField()
+    weight_unit = serializers.IntegerField()
+
+    # Never part of a CSV file
+    max_set_nr_configs = None
+    max_weight_configs = None
+    max_rir_configs = None
+    max_rest_configs = None
+
+    class Meta(SlotEntryImportSerializer.Meta):
+        fields = (
+            'exercise',
+            'exercise_name',
+            'comment',
+            'repetition_unit',
+            'weight_unit',
+            'set_nr_configs',
+            'repetitions_configs',
+            'max_repetitions_configs',
+            'weight_configs',
+            'rir_configs',
+            'rest_configs',
+        )
+
+
+class SlotImportPreviewSerializer(serializers.Serializer):
+    """
+    Slot in the preview
+    """
+
+    entries = SlotEntryImportPreviewSerializer(many=True)
+
+
+class DayImportPreviewSerializer(serializers.Serializer):
+    """
+    Day in the preview
+    """
+
+    name = serializers.CharField()
+    is_rest = serializers.BooleanField()
+    slots = SlotImportPreviewSerializer(many=True)
+
+
+class RoutineImportPreviewSerializer(serializers.Serializer):
+    """
+    Content of a CSV file
+
+    The days can be sent to the import endpoint once all exercises are set.
+    """
+
+    days = DayImportPreviewSerializer(many=True)
+    unmatched = UnmatchedExerciseSerializer(many=True)
+
+
 class SlotEntrySerializer(serializers.ModelSerializer):
     """
     Slot entry serializer

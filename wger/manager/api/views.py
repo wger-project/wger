@@ -27,6 +27,7 @@ from rest_framework import (
     viewsets,
 )
 from rest_framework.decorators import action
+from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 
 # wger
@@ -48,6 +49,9 @@ from wger.manager.api.serializers import (
     RepetitionsConfigSerializer,
     RestConfigSerializer,
     RiRConfigSerializer,
+    RoutineCsvErrorListSerializer,
+    RoutineCsvUploadSerializer,
+    RoutineImportPreviewSerializer,
     RoutineImportSerializer,
     RoutineSerializer,
     RoutineStructureSerializer,
@@ -60,6 +64,12 @@ from wger.manager.api.serializers import (
     WorkoutLogSerializer,
     WorkoutSessionSerializer,
 )
+from wger.manager.consts import MAX_IMPORT_FILE_SIZE
+from wger.manager.csv_import import (
+    RoutineCsvException,
+    parse_routine_csv,
+)
+from wger.manager.csv_preview import build_preview
 from wger.manager.models import (
     Day,
     MaxRepetitionsConfig,
@@ -210,6 +220,39 @@ class RoutineViewSet(viewsets.ModelViewSet):
         cache.set(cache_key, out, settings.WGER_SETTINGS['ROUTINE_CACHE_TTL'])
 
         return Response(out)
+
+    @extend_schema(
+        request={'multipart/form-data': RoutineCsvUploadSerializer},
+        responses={200: RoutineImportPreviewSerializer, 400: RoutineCsvErrorListSerializer},
+    )
+    @action(
+        detail=False,
+        methods=['post'],
+        url_path='import-preview',
+        parser_classes=[MultiPartParser],
+        pagination_class=None,
+    )
+    def import_preview(self, request):
+        """
+        Read a routine from a CSV file, without saving anything.
+
+        The days can be sent to the import endpoint. Exercises without a clear match are
+        null and have to be set first, their names are listed with suggestions.
+        """
+        upload = RoutineCsvUploadSerializer(data=request.data)
+        upload.is_valid(raise_exception=True)
+
+        try:
+            # One byte more is enough for the parser to notice that the file is too large
+            days = parse_routine_csv(upload.validated_data['file'].read(MAX_IMPORT_FILE_SIZE + 1))
+        except RoutineCsvException as e:
+            return Response(
+                RoutineCsvErrorListSerializer({'errors': e.errors}).data,
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        preview = build_preview(days, weight_unit=request.user.userprofile.weight_unit)
+        return Response(RoutineImportPreviewSerializer(preview).data)
 
     @extend_schema(request=RoutineImportSerializer, responses={201: RoutineSerializer})
     @action(detail=False, methods=['post'], url_path='import', url_name='import')
