@@ -38,6 +38,7 @@ Progression requirements can now reference the top of the prescribed range via t
   reset forms, as an alternative to Google reCAPTCHA. The `CAPTCHA_PROVIDER`
   setting selects reCAPTCHA, Turnstile or no captcha, see the settings page in
   the docs.
+* Workout routines can be imported from a CSV file over the API: `/api/v2/routine/import-template/` and `/api/v2/routine/import-exercises/` offer a template and a list of all exercise names, `/api/v2/routine/import-preview/` checks a file and matches its exercises, and `/api/v2/routine/import/` creates the complete routine in one request. Progression rules can't be imported.
 
 ### Bug fixes
 
