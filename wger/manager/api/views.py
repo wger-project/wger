@@ -21,6 +21,7 @@ from django.core.cache import cache
 from django.db.models import Q
 
 # Third Party
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import (
     status,
@@ -28,6 +29,7 @@ from rest_framework import (
 )
 from rest_framework.decorators import action
 from rest_framework.parsers import MultiPartParser
+from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 
 # wger
@@ -37,6 +39,7 @@ from wger.manager.api.filtersets import (
     WorkoutSessionFilterSet,
 )
 from wger.manager.api.permissions import RoutinePermission
+from wger.manager.api.renderers import CsvDownloadRenderer
 from wger.manager.api.serializers import (
     DaySerializer,
     LogDisplaySerializer,
@@ -65,6 +68,10 @@ from wger.manager.api.serializers import (
     WorkoutSessionSerializer,
 )
 from wger.manager.consts import MAX_IMPORT_FILE_SIZE
+from wger.manager.csv_downloads import (
+    exercises_response,
+    template_response,
+)
 from wger.manager.csv_import import (
     RoutineCsvException,
     parse_routine_csv,
@@ -220,6 +227,32 @@ class RoutineViewSet(viewsets.ModelViewSet):
         cache.set(cache_key, out, settings.WGER_SETTINGS['ROUTINE_CACHE_TTL'])
 
         return Response(out)
+
+    @extend_schema(responses={(200, 'text/csv'): OpenApiTypes.STR})
+    @action(
+        detail=False,
+        url_path='import-template',
+        renderer_classes=[JSONRenderer, CsvDownloadRenderer],
+        pagination_class=None,
+    )
+    def import_template(self, request):
+        """
+        Download a CSV file with an example routine, in the format of the import.
+        """
+        return template_response()
+
+    @extend_schema(responses={(200, 'text/csv'): OpenApiTypes.STR})
+    @action(
+        detail=False,
+        url_path='import-exercises',
+        renderer_classes=[JSONRenderer, CsvDownloadRenderer],
+        pagination_class=None,
+    )
+    def import_exercises(self, request):
+        """
+        Download a CSV file with the names of all exercises, to use them in an import.
+        """
+        return exercises_response()
 
     @extend_schema(
         request={'multipart/form-data': RoutineCsvUploadSerializer},

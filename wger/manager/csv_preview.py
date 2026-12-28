@@ -55,6 +55,14 @@ class ExerciseMatch:
     suggestions: list[dict] | None = None
 
 
+def get_display_name(names: dict[str, str]) -> str:
+    """The name in the user's language from names by language code, otherwise in English"""
+    for language in (load_language().short_name, ENGLISH_SHORT_NAME):
+        if language in names:
+            return names[language]
+    return next(iter(names.values()), '')
+
+
 def match_exercises(names: list[str]) -> dict[str, ExerciseMatch]:
     """
     Find the exercises with exactly these names, ignoring the case
@@ -75,13 +83,6 @@ def match_exercises(names: list[str]) -> dict[str, ExerciseMatch]:
     for alias, exercise_id in Alias.objects.values_list('alias', 'translation__exercise_id'):
         aliases[_normalize(alias)].add(exercise_id)
 
-    def display_name(exercise_id: int) -> str:
-        translations = names_by_exercise[exercise_id]
-        for language in (load_language().short_name, ENGLISH_SHORT_NAME):
-            if language in translations:
-                return translations[language]
-        return next(iter(translations.values()), '')
-
     matches = {}
     for name in names:
         key = _normalize(name)
@@ -91,12 +92,17 @@ def match_exercises(names: list[str]) -> dict[str, ExerciseMatch]:
         found = preferred.get(key) or other.get(key) or aliases.get(key) or set()
         if len(found) == 1:
             exercise_id = next(iter(found))
-            matches[key] = ExerciseMatch(display_name(exercise_id), exercise_id)
+            matches[key] = ExerciseMatch(
+                get_display_name(names_by_exercise[exercise_id]), exercise_id
+            )
         else:
             exercise_ids = sorted(found)[:MAX_SUGGESTIONS] or _search(name, languages)
             matches[key] = ExerciseMatch(
                 name,
-                suggestions=[{'id': pk, 'name': display_name(pk)} for pk in exercise_ids],
+                suggestions=[
+                    {'id': pk, 'name': get_display_name(names_by_exercise[pk])}
+                    for pk in exercise_ids
+                ],
             )
     return matches
 
