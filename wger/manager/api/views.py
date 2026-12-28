@@ -22,7 +22,10 @@ from django.db.models import Q
 
 # Third Party
 from drf_spectacular.utils import extend_schema
-from rest_framework import viewsets
+from rest_framework import (
+    status,
+    viewsets,
+)
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
@@ -45,6 +48,7 @@ from wger.manager.api.serializers import (
     RepetitionsConfigSerializer,
     RestConfigSerializer,
     RiRConfigSerializer,
+    RoutineImportSerializer,
     RoutineSerializer,
     RoutineStructureSerializer,
     SetNrConfigSerializer,
@@ -206,6 +210,21 @@ class RoutineViewSet(viewsets.ModelViewSet):
         cache.set(cache_key, out, settings.WGER_SETTINGS['ROUTINE_CACHE_TTL'])
 
         return Response(out)
+
+    @extend_schema(request=RoutineImportSerializer, responses={201: RoutineSerializer})
+    @action(detail=False, methods=['post'], url_path='import', url_name='import')
+    def import_routine(self, request):
+        """
+        Create a private routine with all its days, exercises and starting values.
+
+        The payload uses the format of the structure endpoint. Either everything is
+        created or nothing.
+        """
+        serializer = RoutineImportSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        routine = serializer.save(user=request.user)
+
+        return Response(RoutineSerializer(routine).data, status=status.HTTP_201_CREATED)
 
     @staticmethod
     def get_owner_objects():

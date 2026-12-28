@@ -15,6 +15,7 @@
 
 # Django
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
 from django.utils import timezone
 
 # Third Party
@@ -24,6 +25,7 @@ from rest_framework import serializers
 from wger.manager.api.consts import BASE_CONFIG_FIELDS
 from wger.manager.api.fields import DecimalOrIntegerField
 from wger.manager.api.validators import validate_requirements
+from wger.manager.consts import MAX_IMPORT_ENTRIES
 from wger.manager.models import (
     Day,
     MaxRepetitionsConfig,
@@ -42,6 +44,7 @@ from wger.manager.models import (
     WorkoutLog,
     WorkoutSession,
 )
+from wger.manager.models.abstract_config import StepChoices
 
 
 class RoutineSerializer(serializers.ModelSerializer):
@@ -334,6 +337,266 @@ class RoutineStructureSerializer(serializers.ModelSerializer):
             'fit_in_week',
             'days',
         )
+
+
+class BaseConfigImportSerializer(serializers.ModelSerializer):
+    """
+    Starting value of a config, for use inside a routine import
+
+    Progression rules can't be imported, so only the first iteration is accepted.
+    """
+
+    iteration = serializers.IntegerField(min_value=1, max_value=1, default=1)
+
+    class Meta:
+        fields = ('iteration', 'value')
+
+
+class SetsConfigImportSerializer(BaseConfigImportSerializer):
+    """
+    Number of sets, for use inside a routine import
+    """
+
+    class Meta(BaseConfigImportSerializer.Meta):
+        model = SetsConfig
+
+
+class RepetitionsConfigImportSerializer(BaseConfigImportSerializer):
+    """
+    Repetitions, for use inside a routine import
+    """
+
+    class Meta(BaseConfigImportSerializer.Meta):
+        model = RepetitionsConfig
+
+
+class MaxRepetitionsConfigImportSerializer(BaseConfigImportSerializer):
+    """
+    Upper limit of the repetitions, for use inside a routine import
+    """
+
+    class Meta(BaseConfigImportSerializer.Meta):
+        model = MaxRepetitionsConfig
+
+
+class WeightConfigImportSerializer(BaseConfigImportSerializer):
+    """
+    Weight, for use inside a routine import
+    """
+
+    class Meta(BaseConfigImportSerializer.Meta):
+        model = WeightConfig
+
+
+class RiRConfigImportSerializer(BaseConfigImportSerializer):
+    """
+    RiR, for use inside a routine import
+    """
+
+    class Meta(BaseConfigImportSerializer.Meta):
+        model = RiRConfig
+
+
+class RestConfigImportSerializer(BaseConfigImportSerializer):
+    """
+    Rest time, for use inside a routine import
+    """
+
+    class Meta(BaseConfigImportSerializer.Meta):
+        model = RestConfig
+
+
+class SlotEntryImportSerializer(serializers.ModelSerializer):
+    """
+    Slot entry, for use inside a routine import
+
+    Uses the field names of SlotEntryStructureSerializer.
+    """
+
+    set_nr_configs = SetsConfigImportSerializer(
+        source='setsconfig_set', many=True, min_length=1, max_length=1
+    )
+    repetitions_configs = RepetitionsConfigImportSerializer(
+        source='repetitionsconfig_set', many=True, required=False, max_length=1
+    )
+    max_repetitions_configs = MaxRepetitionsConfigImportSerializer(
+        source='maxrepetitionsconfig_set', many=True, required=False, max_length=1
+    )
+    weight_configs = WeightConfigImportSerializer(
+        source='weightconfig_set', many=True, required=False, max_length=1
+    )
+    rir_configs = RiRConfigImportSerializer(
+        source='rirconfig_set', many=True, required=False, max_length=1
+    )
+    rest_configs = RestConfigImportSerializer(
+        source='restconfig_set', many=True, required=False, max_length=1
+    )
+
+    # Not supported. Reject values instead of silently dropping them
+    max_set_nr_configs = serializers.ListField(required=False, max_length=0)
+    max_weight_configs = serializers.ListField(required=False, max_length=0)
+    max_rir_configs = serializers.ListField(required=False, max_length=0)
+    max_rest_configs = serializers.ListField(required=False, max_length=0)
+
+    class Meta:
+        model = SlotEntry
+        fields = (
+            'exercise',
+            'comment',
+            'type',
+            'repetition_unit',
+            'weight_unit',
+            'set_nr_configs',
+            'max_set_nr_configs',
+            'repetitions_configs',
+            'max_repetitions_configs',
+            'weight_configs',
+            'max_weight_configs',
+            'rir_configs',
+            'max_rir_configs',
+            'rest_configs',
+            'max_rest_configs',
+        )
+
+
+class SlotImportSerializer(serializers.ModelSerializer):
+    """
+    Slot, for use inside a routine import. More than one entry makes it a superset.
+    """
+
+    entries = SlotEntryImportSerializer(many=True, min_length=1, max_length=MAX_IMPORT_ENTRIES)
+
+    class Meta:
+        model = Slot
+        fields = (
+            'comment',
+            'entries',
+        )
+
+
+class DayImportSerializer(serializers.ModelSerializer):
+    """
+    Day, for use inside a routine import
+    """
+
+    slots = SlotImportSerializer(many=True, required=False, max_length=MAX_IMPORT_ENTRIES)
+
+    class Meta:
+        model = Day
+        fields = (
+            'name',
+            'description',
+            'is_rest',
+            'need_logs_to_advance',
+            'type',
+            'slots',
+        )
+
+    def validate(self, data):
+        if data.get('is_rest') and data.get('slots'):
+            raise serializers.ValidationError({'slots': 'A rest day cannot have exercises.'})
+        return data
+
+
+class RoutineImportSerializer(RoutineSerializer):
+    """
+    Creates a routine with all its days, slots, entries and configs
+
+    The order of the days, slots and entries is their position in the lists.
+    """
+
+    CONFIG_MODELS = {
+        'setsconfig_set': SetsConfig,
+        'repetitionsconfig_set': RepetitionsConfig,
+        'maxrepetitionsconfig_set': MaxRepetitionsConfig,
+        'weightconfig_set': WeightConfig,
+        'rirconfig_set': RiRConfig,
+        'restconfig_set': RestConfig,
+    }
+
+    days = DayImportSerializer(many=True, min_length=1, max_length=MAX_IMPORT_ENTRIES)
+
+    class Meta:
+        model = Routine
+        fields = (
+            'name',
+            'description',
+            'start',
+            'end',
+            'fit_in_week',
+            'days',
+        )
+
+    def validate(self, data):
+        data = super().validate(data)
+
+        nr_entries = sum(
+            len(slot['entries']) for day in data['days'] for slot in day.get('slots', [])
+        )
+        if nr_entries > MAX_IMPORT_ENTRIES:
+            raise serializers.ValidationError(
+                {'days': f'A routine cannot have more than {MAX_IMPORT_ENTRIES} exercises.'}
+            )
+        return data
+
+    @transaction.atomic
+    def create(self, validated_data):
+        """
+        The parts below the routine are bulk-created without save signals: each of them
+        would walk the whole routine to reset caches that a new routine doesn't have. The
+        defaults set in the save() methods have to be applied here.
+        """
+        days_data = validated_data.pop('days')
+        routine = Routine.objects.create(**validated_data)
+        profile = routine.user.userprofile
+
+        days = []
+        slots = []
+        entries = []
+        configs = {model: [] for model in self.CONFIG_MODELS.values()}
+
+        for day_order, day_data in enumerate(days_data, 1):
+            slots_data = day_data.pop('slots', [])
+            day = Day(routine=routine, order=day_order, **day_data)
+            days.append(day)
+
+            for slot_order, slot_data in enumerate(slots_data, 1):
+                entries_data = slot_data.pop('entries')
+                slot = Slot(day=day, order=slot_order, **slot_data)
+                slots.append(slot)
+
+                for entry_order, entry_data in enumerate(entries_data, 1):
+                    configs_data = {name: entry_data.pop(name, []) for name in self.CONFIG_MODELS}
+                    for name in (
+                        'max_set_nr_configs',
+                        'max_weight_configs',
+                        'max_rir_configs',
+                        'max_rest_configs',
+                    ):
+                        entry_data.pop(name, None)
+
+                    entry = SlotEntry(
+                        slot=slot,
+                        order=entry_order,
+                        repetition_rounding=profile.repetitions_rounding,
+                        weight_rounding=profile.weight_rounding,
+                        **entry_data,
+                    )
+                    entries.append(entry)
+
+                    for name, model in self.CONFIG_MODELS.items():
+                        configs[model].extend(
+                            model(slot_entry=entry, step=StepChoices.NOT_APPLICABLE, **config)
+                            for config in configs_data[name]
+                        )
+
+        Day.objects.bulk_create(days)
+        Slot.objects.bulk_create(slots)
+        SlotEntry.objects.bulk_create(entries)
+        for model, objects in configs.items():
+            model.objects.bulk_create(objects)
+
+        return routine
 
 
 class SlotEntrySerializer(serializers.ModelSerializer):
