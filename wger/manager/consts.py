@@ -59,3 +59,6 @@ UNIT_TYPE_DISTANCE = 'DISTANCE'
 
 MAX_IMPORT_ENTRIES = 200
 """Maximum number of days and of exercises in an imported routine"""
+
+MAX_IMPORT_FILE_SIZE = 1024 * 1024
+"""Maximum size in bytes of a CSV file with a routine"""
