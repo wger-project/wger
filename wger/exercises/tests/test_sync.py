@@ -860,6 +860,102 @@ class TestSyncMethods(WgerTestCase):
 
         self.assertIsNone(cache.get(cache_key))
 
+    @staticmethod
+    def _sync_deletion_log(*entries):
+        """Run the sync with a deletion log of (model type, UUID, UUID of the replacement)"""
+        results = [
+            {
+                'model_type': model_type,
+                'uuid': str(uuid),
+                'replaced_by': str(replaced_by) if replaced_by else None,
+                'comment': '',
+            }
+            for model_type, uuid, replaced_by in entries
+        ]
+        output = []
+        with patch('wger.utils.requests.requests.get') as mock_get:
+            mock_get.return_value.json.return_value = {'next': None, 'results': results}
+            handle_deleted_entries(output.append)
+        return '\n'.join(output)
+
+    def test_deletion_log_keeps_used_exercise(self):
+        """
+        An exercise without a replacement that is used in routines and logs is
+        kept with its translations, before or after it in the deletion log
+        """
+        exercise = Exercise.objects.get(pk=1)
+        before, after = [('translation', i.uuid, None) for i in exercise.translations.all()]
+        logs = WorkoutLog.objects.filter(exercise=exercise)
+        slot_entries = SlotEntry.objects.filter(exercise=exercise)
+        self.assertEqual((logs.count(), slot_entries.count()), (4, 1))
+
+        output = self._sync_deletion_log(before, ('base', exercise.uuid, None), after)
+
+        self.assertIn(
+            f'Kept exercise {exercise.uuid}: no replacement, but still used in '
+            '1 routines and 4 workout logs',
+            output,
+        )
+        self.assertEqual((logs.count(), slot_entries.count()), (4, 1))
+        self.assertEqual(exercise.translations.count(), 2)
+
+    def test_deletion_log_keeps_exercise_used_only_in_routine(self):
+        """An exercise without a replacement is kept if only a routine uses it"""
+        exercise = Exercise.objects.get(pk=3)
+        self.assertFalse(WorkoutLog.objects.filter(exercise=exercise).exists())
+
+        self._sync_deletion_log(('base', exercise.uuid, None))
+
+        self.assertEqual(SlotEntry.objects.filter(exercise=exercise).count(), 2)
+
+    def test_deletion_log_deletes_unused_exercise(self):
+        """An exercise without a replacement is deleted once nothing uses it"""
+        exercise = Exercise.objects.get(pk=1)
+        entry = ('base', exercise.uuid, None)
+        self._sync_deletion_log(entry)
+        WorkoutLog.objects.filter(exercise=exercise).delete()
+        SlotEntry.objects.filter(exercise=exercise).delete()
+
+        output = self._sync_deletion_log(entry)
+
+        self.assertIn(f'Deleted exercise {exercise.uuid}', output)
+        self.assertFalse(Exercise.objects.filter(pk=1).exists())
+
+    def test_deletion_log_follows_replacements(self):
+        """Logs and routines move to the last replacement if the ones before it are not in the DB"""
+        old = Exercise.objects.get(pk=1)
+        new = Exercise.objects.get(pk=4)
+        middle = ['00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000b']
+        logs = list(WorkoutLog.objects.filter(exercise=old).values_list('pk', flat=True))
+        slot_entries = list(SlotEntry.objects.filter(exercise=old).values_list('pk', flat=True))
+
+        self._sync_deletion_log(
+            ('base', middle[1], new.uuid),
+            ('base', old.uuid, middle[0]),
+            ('base', middle[0], middle[1]),
+        )
+
+        self.assertFalse(Exercise.objects.filter(pk=1).exists())
+        self.assertEqual(WorkoutLog.objects.filter(pk__in=logs, exercise=new).count(), 4)
+        self.assertEqual(SlotEntry.objects.filter(pk__in=slot_entries, exercise=new).count(), 1)
+
+    def test_deletion_log_with_replacement_loop(self):
+        """Exercises that replace each other or themselves don't take the logs with them"""
+        first, second, itself = Exercise.objects.filter(pk__in=[1, 2, 3]).order_by('pk')
+        missing = '00000000-0000-4000-8000-00000000000a'
+        nr_logs = WorkoutLog.objects.count()
+        nr_slot_entries = SlotEntry.objects.count()
+
+        self._sync_deletion_log(
+            ('base', first.uuid, second.uuid),
+            ('base', second.uuid, missing),
+            ('base', missing, first.uuid),
+            ('base', itself.uuid, itself.uuid),
+        )
+
+        self.assertEqual(WorkoutLog.objects.count(), nr_logs)
+        self.assertEqual(SlotEntry.objects.count(), nr_slot_entries)
+
     @patch('requests.get', return_value=MockExerciseResponse())
     def test_exercise_sync(self, mock_request):
         self.assertEqual(Exercise.objects.count(), 8)

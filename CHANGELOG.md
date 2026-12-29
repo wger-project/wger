@@ -61,6 +61,10 @@ Progression requirements can now reference the top of the prescribed range via t
 * The exercise and ingredient syncs no longer hang forever when the remote
   server stops answering. Requests to it now time out, see
   `WGER_REQUEST_TIMEOUT`.
+* The exercise sync no longer deletes workout logs and routine entries when an
+  exercise was removed on the server without a replacement: the exercise stays
+  until nothing uses it anymore. If the replacement was itself replaced later,
+  they are moved to the last one.
 * Gallery and exercise images with more than about 89 megapixels are now
   rejected on upload.
 * `wger load-online-fixtures` downloads the ingredient fixture from
