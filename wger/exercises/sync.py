@@ -289,6 +289,17 @@ def sync_equipment(
     print_fn(style_fn('done!\n'))
 
 
+def _find_replacement(uuid: str, replacements: dict) -> Exercise | None:
+    """Follow the replacements in the deletion log to the first exercise that exists locally"""
+    seen = {uuid}
+    while (uuid := replacements.get(uuid)) and uuid not in seen:
+        exercise = Exercise.objects.filter(uuid=uuid).first()
+        if exercise:
+            return exercise
+        seen.add(uuid)
+    return None
+
+
 def handle_deleted_entries(
     print_fn=None,
     remote_url=settings.WGER_SETTINGS['WGER_INSTANCE'],
@@ -304,33 +315,45 @@ def handle_deleted_entries(
 
     url = make_uri(DELETION_LOG_ENDPOINT, server_url=remote_url, query={'limit': 100})
 
-    for data in get_paginated(url, headers=wger_headers()):
+    # Exercises first: the log also lists the translations of a deleted exercise,
+    # an exercise that is kept would lose its name with them
+    entries = sorted(
+        get_all_paginated(url, headers=wger_headers()),
+        key=lambda entry: entry['model_type'] != DeletionLog.MODEL_EXERCISE,
+    )
+    replacements = {
+        entry['uuid']: entry['replaced_by']
+        for entry in entries
+        if entry['model_type'] == DeletionLog.MODEL_EXERCISE
+    }
+    kept_exercises = set()
+
+    for data in entries:
         uuid = data['uuid']
-        replaced_by_uuid = data['replaced_by']
         model_type = data['model_type']
 
         if model_type == DeletionLog.MODEL_EXERCISE:
-            obj_replaced = None
-            nr_slot_entries = None
-            nr_logs = None
-            try:
-                obj_replaced = Exercise.objects.get(uuid=replaced_by_uuid)
-            except Exercise.DoesNotExist:
-                pass
-
             try:
                 old_exercise = Exercise.objects.get(uuid=uuid)
+                obj_replaced = _find_replacement(uuid, replacements)
 
                 # Count the references before they are repointed, so we can
                 # report how many were moved to the replacement
-                if obj_replaced:
-                    nr_slot_entries = SlotEntry.objects.filter(exercise=old_exercise).count()
-                    nr_logs = WorkoutLog.objects.filter(exercise=old_exercise).count()
+                nr_slot_entries = SlotEntry.objects.filter(exercise=old_exercise).count()
+                nr_logs = WorkoutLog.objects.filter(exercise=old_exercise).count()
+
+                if not obj_replaced and (nr_slot_entries or nr_logs):
+                    kept_exercises.add(old_exercise.pk)
+                    print_fn(
+                        f'Kept exercise {uuid}: no replacement, but still used in '
+                        f'{nr_slot_entries} routines and {nr_logs} workout logs'
+                    )
+                    continue
 
                 # Let the model repoint the references in routines and logs to
                 # the replacement (and reset the affected routine caches) before
                 # deleting, so that user data is not lost on this instance
-                old_exercise.delete(replace_by=replaced_by_uuid if obj_replaced else None)
+                old_exercise.delete(replace_by=obj_replaced.uuid if obj_replaced else None)
 
                 replaced_by_info = f' (replaced by {obj_replaced.uuid})' if obj_replaced else ''
                 print_fn(f'Deleted exercise {uuid}{replaced_by_info}')
@@ -344,6 +367,8 @@ def handle_deleted_entries(
         elif model_type == DeletionLog.MODEL_TRANSLATION:
             try:
                 obj = Translation.objects.get(uuid=uuid)
+                if obj.exercise_id in kept_exercises:
+                    continue
                 obj.delete()
                 print_fn(f'Deleted translation {uuid} ({data["comment"]})')
             except Translation.DoesNotExist:
