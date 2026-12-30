@@ -48,6 +48,10 @@ more detailed setup instructions take a look at the provided
 [docker compose file](https://github.com/wger-project/docker) and the
 [corresponding documentation](https://wger.readthedocs.io/en/latest/installation/docker.html).
 
+Prefer a fully managed instance?
+
+[![Deploy on Elestio](https://elest.io/images/logos/deploy-to-elestio-btn.svg)](https://dash.elest.io/deploy?soft=Wger&id=419)
+
 ## Developing and contributing
 
 Our goal is to build an awesome and flexible fitness and nutrition manager,
