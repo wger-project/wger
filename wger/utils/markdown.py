@@ -19,7 +19,7 @@ import nh3
 from markdown_it import MarkdownIt
 
 
-ALLOWED_TAGS = {'b', 'strong', 'i', 'em', 'ul', 'ol', 'li', 'p'}
+ALLOWED_TAGS = {'b', 'strong', 'i', 'em', 'ul', 'ol', 'li', 'p', 'br'}
 
 
 def render_markdown(text):

@@ -70,6 +70,8 @@ Progression requirements can now reference the top of the prescribed range via t
   trophies that are not repeatable as unearned.
 * Creating guest accounts with demo entries is now limited to 10 per IP address
   and day. Above that, visitors get an empty guest account.
+* Single line breaks in exercise descriptions are no longer removed. Existing
+  descriptions are updated the next time they are saved.
 
 ## New settings
 *(for self-hoster)*

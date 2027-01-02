@@ -25,7 +25,7 @@ from wger.utils.markdown import (
 class TestMarkdown(unittest.TestCase):
     """
     Test the markdown rendering and HTML sanitization utilities.
-    Allowed tags: b, strong, i, em, ul, ol, li, p
+    Allowed tags: b, strong, i, em, ul, ol, li, p, br
     """
 
     def test_render_markdown_basic(self):
@@ -50,6 +50,13 @@ class TestMarkdown(unittest.TestCase):
         self.assertIn('<ul>', output)
         self.assertIn('<li>Item 1</li>', output)
         self.assertIn('<li>Item 2</li>', output)
+
+    def test_line_breaks_are_kept(self):
+        """
+        Test that line breaks survive in both the markdown and the HTML sanitizer.
+        """
+        self.assertEqual(render_markdown('Line 1\nLine 2'), '<p>Line 1<br>\nLine 2</p>\n')
+        self.assertEqual(sanitize_html('Line 1<br onclick="x()">Line 2'), 'Line 1<br>Line 2')
 
     def test_render_markdown_strips_disallowed_tags(self):
         """
